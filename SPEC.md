@@ -204,6 +204,22 @@ wrong about one run while the human can see what happened. Both are captured whe
 
 Caps do not apply: the images and the panel live inside a step, below the layer the caps measure.
 
+### 1.3c-2 Choices — one answer from several checkboxes
+
+A decision the human ticks is often one answer from a few: go, change or skip; option A, B or C. Plain checkboxes
+do not say when the answer is complete, and a missed pick is easy to leave behind in a shut row.
+
+| Markup | Meaning |
+|---|---|
+| `data-group="an option"` on a checkbox | the checkboxes that share a group, inside one block, are one question; exactly one tick answers it. The block is the nearest `details.more`, else the row. The group's name is read after "pick", so write it that way: `a verdict`, `an option`. |
+| `data-when="<ck id>"` on a grouped checkbox | its group is asked only while that checkbox is ticked: an option is needed once **go** is ticked, and not after **skip** |
+
+The page labels each block's summary from what is ticked: **to do** (nothing yet), **pick an option** (a group
+that is asked has no tick), **two ticked: a verdict** (a group has more than one), **done** (every group that is
+asked has exactly one). A row that holds such blocks counts them in its summary, with the rows shut:
+`1 of 2 done`, and `· 1 to finish` while one is half answered. The labels are drawn from state, change as the
+human ticks, and are never part of the caps. Checkboxes without `data-group` are untouched.
+
 ### 1.3d Order — run once, top to bottom
 
 The human runs a playbook in the order it is written, each step as they reach it. A step that belonged
@@ -704,7 +720,7 @@ server answers `409` to a tab still carrying the old ids instead of letting it w
 | Bump | Means |
 |---|---|
 | patch | CSS, wording, bug fix |
-| minor | new component, caps unchanged (0.6.0 added drawings; 2.1.0 added Copy HTML; emits arrived in 3.0.0 beside a major change; 3.1.0 added steps and to-dos the human writes into the page; 3.2.0 added images and verdicts set by hand; 3.3.0 put playbooks in run order; 3.4.0 added figures the author shows, with their own caps, and `flowviz shot`; 3.5.0 added the detail slot with its own cap tier, a box's `status`, and PR helpers with `flowviz pr`; 3.6.0 gave every drawing one outlined, illustrated look; 3.7.0 closed the drawer on a second click and scaffolded reports lean, with no playbook unless asked; 3.8.0 added the pill's **file** panel, `flowviz archive`, ⌘↩ to finish a step and open the next, **send to agent** with `flowviz wait`, and **Copy image** on every drawing) |
+| minor | new component, caps unchanged (0.6.0 added drawings; 2.1.0 added Copy HTML; emits arrived in 3.0.0 beside a major change; 3.1.0 added steps and to-dos the human writes into the page; 3.2.0 added images and verdicts set by hand; 3.3.0 put playbooks in run order; 3.4.0 added figures the author shows, with their own caps, and `flowviz shot`; 3.5.0 added the detail slot with its own cap tier, a box's `status`, and PR helpers with `flowviz pr`; 3.6.0 gave every drawing one outlined, illustrated look; 3.9.0 added choices: checkboxes in a group, labelled done or not; 3.7.0 closed the drawer on a second click and scaffolded reports lean, with no playbook unless asked; 3.8.0 added the pill's **file** panel, `flowviz archive`, ⌘↩ to finish a step and open the next, **send to agent** with `flowviz wait`, and **Copy image** on every drawing) |
 | major | a cap changes, or the card or spine shape changes, or the audit starts failing reports it passed (1.0.0 labelled every row; 2.0.0 made flows optional; 3.0.0 named rows and steps by letter and number) |
 
 Two things roll back independently: **the standard** (`git -C ~/Projects/FLOW_VIZ checkout v<ver>`, then

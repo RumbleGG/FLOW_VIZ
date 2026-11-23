@@ -389,6 +389,7 @@ All exist in the stylesheet. Use the class; never write CSS.
 | Nested disclosure | `<details class="more"><summary>label</summary><div class="in">…</div></details>` |
 | Table | plain `<table><thead><tr><th>` |
 | Plain checkbox | `<label class="chk"><input type="checkbox" data-ck="id"><span>…</span></label>` |
+| One answer from several | add `data-group="an option"` to each checkbox of the choice, and `data-when="<ck id>"` when it is asked only while that box is ticked: the note's summary then reads **to do**, **pick an option**, **two ticked** or **done**, and its row counts the notes done |
 | Fill-in variable | `<input data-var="host" placeholder="app-vm-01">` — persists with the state |
 | Value from an earlier step | `data-emit="VER=VERSION ([0-9.]+)"` on the step's `textarea`, `{{d1.VER}}` in a later command |
 

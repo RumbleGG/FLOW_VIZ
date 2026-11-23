@@ -550,8 +550,82 @@
 
   /* ── plain checkboxes + text vars ──────────────────────────────────────── */
   $$('[data-ck]').forEach(function (c) {
-    c.addEventListener('change', function () { st.checks[c.dataset.ck] = c.checked; save(); });
+    c.addEventListener('change', function () { st.checks[c.dataset.ck] = c.checked; save(); renderChoices(); });
   });
+
+  /* ── choices: checkboxes that answer one question ──────────────────────────
+     data-group on a checkbox: the boxes of one group in one block (the nearest
+     details.more, else the nearest details.row) are one question, answered by
+     exactly one tick. data-when="<ck id>" on a grouped box: its group is asked
+     only while that box is ticked ("go" asks for an option; "skip" does not).
+     The block's summary says where it stands (to do, pick <group>, two ticked,
+     done) and its row counts the blocks done, so a missed pick shows with the
+     rows shut. Drawn from state: never part of the agent's budget (buildAudit). */
+  function choiceBlocks() {
+    var els = [], blocks = [];
+    $$('input[data-ck][data-group]').forEach(function (c) {
+      var el = c.closest('details.more') || c.closest('details.row');
+      if (!el) return;
+      var i = els.indexOf(el);
+      if (i < 0) { els.push(el); blocks.push({ el: el, groups: {}, order: [], boxes: [] }); i = els.length - 1; }
+      var b = blocks[i], name = c.dataset.group, g = b.groups[name];
+      if (!g) { g = b.groups[name] = { boxes: [], when: [] }; b.order.push(name); }
+      g.boxes.push(c); b.boxes.push(c);
+      if (c.dataset.when && g.when.indexOf(c.dataset.when) < 0) g.when.push(c.dataset.when);
+    });
+    return blocks;
+  }
+  function choiceState(b) {
+    var ticked = function (c) { return c.checked; };
+    if (!b.boxes.some(ticked)) return { k: 'todo', text: 'to do' };
+    var byCk = {};
+    $$('input[data-ck]').forEach(function (c) { byCk[c.dataset.ck] = c; });
+    var two = '', need = '';
+    b.order.forEach(function (name) {
+      var g = b.groups[name];
+      var asked = !g.when.length || g.when.some(function (k) { return byCk[k] && byCk[k].checked; });
+      if (!asked) return;
+      var n = g.boxes.filter(ticked).length;
+      if (n > 1 && !two) two = name;
+      if (!n && !need) need = name;
+    });
+    if (two) return { k: 'two', text: 'two ticked: ' + two };
+    if (need) return { k: 'need', text: 'pick ' + need };
+    return { k: 'done', text: 'done' };
+  }
+  function ownSummary(d) {
+    for (var i = 0; i < d.children.length; i++) if (d.children[i].tagName === 'SUMMARY') return d.children[i];
+    return null;
+  }
+  function renderChoices() {
+    $$('.pick-mark, .pick-count').forEach(function (n) { n.parentNode.removeChild(n); });
+    var blocks = choiceBlocks();
+    blocks.forEach(function (b) {
+      b.state = choiceState(b);
+      b.el.setAttribute('data-choice', b.state.k);
+      var s = ownSummary(b.el);
+      if (!s) return;
+      var m = document.createElement('span');
+      m.className = 'pick-mark'; m.setAttribute('data-k', b.state.k); m.textContent = b.state.text;
+      var rt = b.el.classList.contains('row') ? $('.rt', s) : null;
+      if (rt) s.insertBefore(m, rt); else s.appendChild(m);
+    });
+    $$('details.row').forEach(function (row) {
+      var mine = blocks.filter(function (b) { return b.el !== row && row.contains(b.el); });
+      if (!mine.length) return;
+      var s = ownSummary(row);
+      if (!s) return;
+      var done = mine.filter(function (b) { return b.state.k === 'done'; }).length;
+      var stuck = mine.filter(function (b) { return b.state.k === 'need' || b.state.k === 'two'; }).length;
+      var m = document.createElement('span');
+      m.className = 'pick-count';
+      m.setAttribute('data-k', done === mine.length ? 'done' : stuck ? 'need' : 'open');
+      m.textContent = done + ' of ' + mine.length + ' done' + (stuck ? ' · ' + stuck + ' to finish' : '');
+      m.title = 'the notes in this row with every choice made';
+      var rt = $('.rt', s);
+      if (rt) s.insertBefore(m, rt); else s.appendChild(m);
+    });
+  }
   $$('[data-var]').forEach(function (i) {
     i.addEventListener('input', function () { st.vars[i.dataset.var] = i.value; save(); });
   });
@@ -1162,6 +1236,7 @@
     if (moved) save();
     $$('textarea[data-cap]').forEach(function (ta) { paintCapture(ta.dataset.cap); });
     repaintAll();
+    renderChoices();
     // draw.js and anything else that reads state repaints from here
     hydrateHooks.forEach(function (fn) { try { fn(); } catch (e) { console.error('[flowviz] onHydrate', e); } });
   }
@@ -2536,7 +2611,8 @@
       rowsEls.map(function (d) {
         var s = $('summary', d);
         return s ? Array.prototype.map.call(s.childNodes, function (n) {
-          return n.classList && n.classList.contains('row-mark') ? '' : (n.textContent || '');
+          return n.classList && (n.classList.contains('row-mark') || n.classList.contains('pick-count') ||
+            n.classList.contains('pick-mark')) ? '' : (n.textContent || '');
         }).join(' ') : '';
       }).join(' '));
     rowsEls.forEach(function (d, i) { d.open = wasOpen[i]; });

@@ -204,8 +204,12 @@ instance variable `--flow`, set on the figure — never `--acc`, which is the pa
   or the playbook), never a `rollback` row unless already in one. ⌘↩ (`doneAndNext()`) and its audit row both
   read it; the row is relayed because `browser_rows()`'s regex names `hotkey`. A new caller of "next" uses it.
 - **What the human adds is never the agent's budget.** `buildAudit()` in `flow.js` leaves out
-  `li.step.added`, `.row-mark` and `section.todo`; anything new the page draws from state must be left
-  out the same way, or a busy run pushes a clean report over its caps.
+  `li.step.added`, `.row-mark`, `.pick-mark`, `.pick-count` and `section.todo`; anything new the page draws
+  from state must be left out the same way, or a busy run pushes a clean report over its caps.
+- **A choice is read in one place.** `choiceBlocks()` and `choiceState()` in `flow.js` decide what a block of
+  grouped checkboxes (`data-group`, `data-when`) says; `renderChoices()` draws the label on the block's own
+  summary and the count on its row, on every tick and on every hydrate. The labels are spans the runtime adds
+  and removes: never write one into a source, and never key anything on their text.
 - **A verdict has two values once a human sets one.** `verdict` is derived from the rules and re-derived on
   every load; `override.verdict` is the human's. Everything that judges a step reads the effective one
   (`effective()` in `flow.js`, `effective` from `step_capture_record()` in captures, which results uses), and

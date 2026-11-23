@@ -3,6 +3,26 @@
 Semver for the standard. A cap change, or a change to the card's shape, is a **major** bump. Every
 deliverable's footer names the version that built it.
 
+## 3.9.0 — 2026-11-22 · choices: a note says when its picks are done
+
+**Why.** On a page of notes that each ask for a verdict and, with it, one of several options, the human ticked
+**go** on three notes and no option, and nothing on the page said so: "When we do those sub-section picks,
+indicate when it is done with a label because it's easy to miss with how it is setup now." The agent found
+out only when it read the state back.
+
+**Choices** (`choiceBlocks()`, `choiceState()`, `renderChoices()` in `template/flow.js`; `.pick-mark`,
+`.pick-count` in `template/flow.css`; SPEC §1.3c-2). A checkbox may name a group (`data-group="an option"`) and
+say when the group is asked (`data-when="<ck id>"`). The boxes of one group inside one block (the nearest
+`details.more`, else the row) are one question. The block's summary carries a label drawn from what is ticked:
+**to do**, **pick an option**, **two ticked: a verdict**, **done**; and a row that holds such blocks counts
+them with the rows shut (`1 of 2 done · 1 to finish`). The labels follow every tick and every hydrate, in both
+themes and in print, and are left out of the words at rest like the other marks the page draws from state.
+Pages without `data-group` are unchanged: the labels are opt-in, so no existing deliverable moves on rebuild.
+
+Tested in Chrome on a nine-note page (37 grouped checkboxes): nothing ticked reads to do; go alone, pick an
+option; go and an option, done; go and change, two ticked: a verdict; an option with no verdict, pick a
+verdict; skip alone, done; and each row's count follows.
+
 ## 3.8.0 — 2026-11-01 · send to agent, ⌘↩ finishes a step, Copy image, and every page knows where it lives
 
 **Why.** The human wanted to copy a deliverable's absolute path from the page itself, and to retire a
