@@ -28,6 +28,8 @@ Three ideas carry it:
    notes on boxes, steps they found missing and to-dos they remembered mid-run save beside the page when it
    is served (`<doc>.flow.json`, and images in `<doc>.assets/`), and
    `flowviz captures` reads them back for the agent; `flowviz fold` writes added steps into the source.
+   Where nothing is served (a file from Finder, a claude.ai artifact), **Copy captures for agent** puts
+   what was entered on the clipboard as one JSON block, every ticked box included.
 
 ## Quick start
 

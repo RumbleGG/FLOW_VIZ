@@ -1012,6 +1012,13 @@
       }
     });
     Object.keys(st.steps).forEach(function (k) { if (st.steps[k].done) out.done.push(k); });
+    /* every box ticked (label.chk, a choice's too), read from state, so a tick made on an older
+       build still travels: on a page nobody serves (a claude.ai artifact, a file from Finder)
+       this block is the only way an answer reaches the agent */
+    var checks = {};
+    Object.keys(st.checks || {}).forEach(function (k) { if (st.checks[k]) checks[k] = true; });
+    var nck = Object.keys(checks).length;
+    if (nck) out.checks = checks;
     var notes = notesForExport(), nn = Object.keys(notes).length;
     if (nn) out.notes = notes;
     var emits = {};
@@ -1034,6 +1041,7 @@
     navigator.clipboard.writeText('```json\n' + JSON.stringify(out, null, 2) + '\n```')
       .then(function () {
         flash(ac, n + ' capture' + (n === 1 ? '' : 's') +
+          (nck ? ' · ' + nck + ' tick' + (nck === 1 ? '' : 's') : '') +
           (nn ? ' · ' + nn + ' note' + (nn === 1 ? '' : 's') : '') +
           (na ? ' · ' + na + ' added' : '') + (nt ? ' · ' + nt + ' to-do' + (nt === 1 ? '' : 's') : '') +
           (nim ? ' · ' + nim + ' image' + (nim === 1 ? '' : 's') : '') + ' copied');

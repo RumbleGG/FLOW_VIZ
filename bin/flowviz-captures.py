@@ -726,7 +726,8 @@ def no_sidecar_message(sidecar_path, html_dir):
         'Either serve the folder so saves reach disk:\n'
         '    ' + os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'bin', 'flowviz')
         .replace(os.path.expanduser('~'), '~', 1) + ' serve %s --open\n'
-        'or, on the open page, click "Copy captures for agent" and paste that block back.'
+        'or, on the open page, click "Copy captures for agent" and paste that block back:\n'
+        'JSON with what was typed (vars), ticked (checks, done) and pasted (captures).'
     ) % (sidecar_path, html_dir)
 
 

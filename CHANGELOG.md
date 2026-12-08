@@ -3,6 +3,34 @@
 Semver for the standard. A cap change, or a change to the card's shape, is a **major** bump. Every
 deliverable's footer names the version that built it.
 
+## 3.9.1 — 2026-12-07 · Copy captures for agent carries every box ticked
+
+**Why.** Where a page is not served, a claude.ai artifact among them, **Copy captures for agent** is the only
+way what the human enters reaches the agent, and it left out every checkbox. The human ticked go, change or
+skip and an option on each card of a mockup review page, pressed the button, and the block they pasted back
+held only the words they had typed (`vars`): every tick was lost. The page had them all along, in
+`state.checks`, and **Save evidence** already printed them.
+
+**The copy** (the `#flowAgentCopy` handler in `template/flow.js`). The block gains `checks: {"<ck id>": true}`:
+every ticked `label.chk` box, a choice's (`data-group`, `data-when`) included, true values only, the key left
+out when none is ticked, as `notes` is. It is read from `state.checks`, never from the page, so a tick made on
+an older build travels once the page is rebuilt or republished at the same address and opened again. Every
+other key and value, and their order, are unchanged: `checks` comes after `done`. The button's label counts the
+ticks: `0 captures · 2 ticks copied`. SPEC §6, AGENTS.md, README.md, CLAUDE.md and the no-sidecar hint of
+`flowviz captures` now say what the block carries.
+
+Tested in headless Chrome over CDP on a report with one plain checkbox and two in a group, opened from disk
+with `?theme=light` and the clipboard stubbed. With nothing ticked the block has no `checks` and the label no
+ticks. After two ticks (real change events) it holds exactly those two ids and the label reads `0 captures ·
+2 ticks copied`; reloaded and copied again with nothing ticked, it still does. The human's case: two ticks and
+a typed line on the page as 3.9.0 built it, whose block kept the line and lost the ticks; the same address
+then rebuilt by 3.9.1 and reloaded, and the block carries both ticks beside the line. A tick taken back stays
+`false` in state and is left out of the block. 16 of 16 checks pass; the four reference builds audit clean.
+
+Patch: no cap, state or spec field changed; the sidecar, serve and every id are untouched. A page built
+before 3.9.1 keeps its old copy until it is rebuilt. Its ticks are in its state, so they travel the first time
+the rebuilt page is opened in the browser that made them.
+
 ## 3.9.0 — 2026-11-22 · choices: a note says when its picks are done
 
 **Why.** On a page of notes that each ask for a verdict and, with it, one of several options, the human ticked

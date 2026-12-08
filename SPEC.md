@@ -697,6 +697,14 @@ read by the next wait at once) and exits 0 with the `flowviz captures` readout. 
 pid was there, and the page tells the human which: the agent has it now, or gets it when it next waits. A serve
 older than 3.8.0 answers `405`, and the page says to restart it.
 
+**Copy captures for agent** is the way back from a page nobody serves: one opened from Finder, or published
+where no `flowviz serve` runs, such as a claude.ai artifact. It puts one JSON block on the clipboard, read from
+the state, so what was entered on an older build of the page still travels: `doc`, `flowviz`, `at`, `vars`,
+`captures` (each one that holds evidence, with its step, note, prior runs, override and images), `done` (the steps
+ticked done), then, each only when it holds something, `checks` (every ticked checkbox, a choice's too, as
+`{"<ck id>": true}`: never a `false`; since 3.9.1), `notes`, `emits`, `added` and `todos`. The button's label
+says what it copied: `0 captures · 12 ticks copied`.
+
 Every input is keyed by a **stable id** — the doc id, row and step ids, drawing ids, box, edge and step
 ids — so an agent may regenerate the HTML freely and the human's input re-attaches. Ids are part of the
 contract: **never renumber or rename one** once a human may have typed against it.

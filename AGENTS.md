@@ -649,8 +649,10 @@ their reason (`✎ set by hand 13:52 PDT, derived FAIL: "…"`). Report it as th
 when the evidence does not support it. Never change a rule just so it agrees with an override without saying
 why; *the output changed after it was set* means they have not looked again.
 
-No sidecar means they opened the file from Finder. Don't guess: ask them to `flowviz serve` the folder,
-or to press **Copy captures for agent** and paste the block to you.
+No sidecar means they opened the file from Finder, or the page lives where nothing is served (a claude.ai
+artifact). Don't guess: ask them to `flowviz serve` the folder, or to press **Copy captures for agent** and
+paste the block to you: JSON with what they typed (`vars`), ticked (`checks`), pasted (`captures`) and
+finished (`done`), and any notes, added steps and to-dos.
 
 ## Ten things not to do
 

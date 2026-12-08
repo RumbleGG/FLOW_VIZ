@@ -7,7 +7,7 @@
 <meta name="flowviz-relabel" content='[{"at":"2026-09-29T17:36:04.324Z","rows":{"r1":"a","r2":"b","r4":"c","r5":"d","r3":"e","r6":"f"},"steps":{"sv":"e1","cs":"e2","ap":"e3","ac":"e4","sc":"e5","rb":"e6"}}]'>
 <meta name="flowviz-kind" content="report">
 <title>FLOW_VIZ now draws systems as well as it writes reports</title>
-<script>window.FLOW={"doc": "flowviz-plan", "version": "3.9.0", "kind": "report", "built": "2026-11-23T03:09:38Z", "path": "/Users/anthoz/Projects/FLOW_VIZ/PLAN.html", "bin": "/Users/anthoz/Projects/FLOW_VIZ/bin/flowviz", "archive": "/Users/anthoz/Archive", "stem": "flowviz-plan"};
+<script>window.FLOW={"doc": "flowviz-plan", "version": "3.9.1", "kind": "report", "built": "2026-12-08T06:54:59Z", "path": "/Users/anthoz/Projects/FLOW_VIZ/PLAN.html", "bin": "/Users/anthoz/Projects/FLOW_VIZ/bin/flowviz", "archive": "/Users/anthoz/Archive", "stem": "flowviz-plan"};
 (function(){var h=document.documentElement;h.setAttribute("data-kind",FLOW.kind);try{var q=(location.search.match(/[?&]theme=(light|dark)/)||[])[1];var s=JSON.parse(localStorage.getItem("flowviz:"+FLOW.doc)||"{}"),u=s.ui||{};var t=q||u.theme||"auto";var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);h.setAttribute("data-theme",d?"dark":"light");if(u.motion===false)h.classList.add("still");}catch(e){h.setAttribute("data-theme","light");}})();</script>
 <style>
 /* ===========================================================================
@@ -1997,8 +1997,8 @@ push to it, send me their GitHub username.</p></div>
 </details>
 
 <div class="foot">
-<span class="v">FLOW-VIZ v3.9.0</span> · doc <code>flowviz-plan</code> · template <code>report@3.9.0</code> · built 2026-11-23 · sha <code>2afddb2</code> · state <code>flowviz-plan.flow.json</code>
-<div class="rb">Roll back the standard to this version: <span class="inl"><code id="flowRb">git -C ~/Projects/FLOW_VIZ checkout v3.9.0</code><button class="copy" data-for="flowRb">copy</button></span></div>
+<span class="v">FLOW-VIZ v3.9.1</span> · doc <code>flowviz-plan</code> · template <code>report@3.9.1</code> · built 2026-12-08 · sha <code>a2f6e27+dirty</code> · state <code>flowviz-plan.flow.json</code>
+<div class="rb">Roll back the standard to this version: <span class="inl"><code id="flowRb">git -C ~/Projects/FLOW_VIZ checkout v3.9.1</code><button class="copy" data-for="flowRb">copy</button></span></div>
 </div>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true" focusable="false">
 <!-- FLOW_VIZ icon sprite.
@@ -3804,6 +3804,13 @@ figure.fv-drawing{break-inside:avoid}
       }
     });
     Object.keys(st.steps).forEach(function (k) { if (st.steps[k].done) out.done.push(k); });
+    /* every box ticked (label.chk, a choice's too), read from state, so a tick made on an older
+       build still travels: on a page nobody serves (a claude.ai artifact, a file from Finder)
+       this block is the only way an answer reaches the agent */
+    var checks = {};
+    Object.keys(st.checks || {}).forEach(function (k) { if (st.checks[k]) checks[k] = true; });
+    var nck = Object.keys(checks).length;
+    if (nck) out.checks = checks;
     var notes = notesForExport(), nn = Object.keys(notes).length;
     if (nn) out.notes = notes;
     var emits = {};
@@ -3826,6 +3833,7 @@ figure.fv-drawing{break-inside:avoid}
     navigator.clipboard.writeText('```json\n' + JSON.stringify(out, null, 2) + '\n```')
       .then(function () {
         flash(ac, n + ' capture' + (n === 1 ? '' : 's') +
+          (nck ? ' · ' + nck + ' tick' + (nck === 1 ? '' : 's') : '') +
           (nn ? ' · ' + nn + ' note' + (nn === 1 ? '' : 's') : '') +
           (na ? ' · ' + na + ' added' : '') + (nt ? ' · ' + nt + ' to-do' + (nt === 1 ? '' : 's') : '') +
           (nim ? ' · ' + nim + ' image' + (nim === 1 ? '' : 's') : '') + ' copied');

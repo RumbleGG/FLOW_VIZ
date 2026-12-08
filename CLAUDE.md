@@ -87,7 +87,11 @@ window.FLOWVIZ = {
   for a drawing page. The panel is `div.audit#flowAudit[data-violations]`; every row is
   `<tr data-k="<label>" data-ok="1|0">` with cells label, actual, cap, verdict. `flowviz audit --browser`
   parses exactly that.
-- **Copy captures for agent** and **Save evidence** include `state.notes`.
+- **Copy captures for agent** and **Save evidence** include `state.notes` and every ticked checkbox. The
+  copy carries them as `checks: {"<ck id>": true}`, true values only, the key left out when none is ticked,
+  read from `state.checks` so a tick made on an older build still travels. On a page nobody serves (a
+  claude.ai artifact, a file opened from Finder) that block is the only way an answer reaches the agent: a
+  new kind of input the human sets must join it, or it is lost there.
 - `flow.js` owns every `.copy` button (a document-level handler). `draw.js` never uses the `.copy` class
   for its own buttons; it uses `.fv-btn`. Code inside a drawing's depth uses the core components:
   `div.cmd` for something to run, `div.cmd.fig` for something to read.
