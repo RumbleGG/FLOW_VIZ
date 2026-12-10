@@ -727,7 +727,9 @@ def no_sidecar_message(sidecar_path, html_dir):
         '    ' + os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'bin', 'flowviz')
         .replace(os.path.expanduser('~'), '~', 1) + ' serve %s --open\n'
         'or, on the open page, click "Copy captures for agent" and paste that block back:\n'
-        'JSON with what was typed (vars), ticked (checks, done) and pasted (captures).'
+        'JSON with what was typed (vars), ticked (checks, done) and pasted (captures).\n'
+        'Published as a claude.ai artifact? Read its store (db_get, path flowviz/<doc>) into a file,\n'
+        'or save the pasted block, then land it here with: flowviz pull <page>.html <file>'
     ) % (sidecar_path, html_dir)
 
 

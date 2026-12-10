@@ -468,6 +468,16 @@
     clearTimeout(toastT); toastT = setTimeout(function () { toastEl.classList.remove('on'); }, 1600);
   }
   function copyText(text, btn, label) {
+    /* on a FLOW_VIZ page, flow.js's copy: a frame that refuses the clipboard (a claude.ai
+       artifact) gets a selection copy, then the copy panel, never a dead button */
+    if (FV && FV.copyText) {
+      FV.copyText(text, label || 'copy this', function (how) {
+        if (how === 'panel') { toast('The clipboard said no: copy it from the box'); return; }
+        toast(label || 'Copied');
+        if (btn) FV.flash(btn, 'copied');
+      });
+      return;
+    }
     function done(ok) {
       if (!ok) {             // no clipboard API here: fall back to a selection copy
         try {

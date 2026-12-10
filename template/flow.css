@@ -131,6 +131,23 @@ pre code{background:none;border:none;padding:0;font-size:12.5px}
 @keyframes filep-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.filep{animation:filep-fade .12s linear}}
 @keyframes filep-fade{from{opacity:0}to{opacity:1}}
+/* the copy panel: where the clipboard says no (a claude.ai artifact), the text to copy by
+   hand, already selected. On <body>, fixed, opened on demand; flow.js owns it. */
+.copyp{position:fixed;left:50%;top:56px;transform:translateX(-50%);z-index:63;
+  width:min(640px,calc(100vw - 28px));box-sizing:border-box;background:var(--panel2);
+  border:1px solid var(--line);border-radius:var(--r2);padding:10px 12px 12px;box-shadow:var(--sh);
+  font:12px/1.45 var(--f-ui);color:var(--dim)}
+.copyp[hidden]{display:none}
+.copyp .hd{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.copyp .hd .k{margin:0;flex:1}
+.copyp .x{background:none;border:1px solid var(--line);color:var(--acc);font:11.5px var(--f-ui);
+  cursor:pointer;padding:1px 7px;border-radius:4px}
+.copyp .x:hover{border-color:var(--line2)}
+.copyp .why{margin:0 0 8px}
+.copyp kbd{font:10.5px var(--f-mono);color:var(--fg);border:1px solid var(--line2);border-radius:3px;padding:0 3px}
+.copyp textarea{display:block;width:100%;box-sizing:border-box;height:min(46vh,360px);resize:vertical;margin:0;
+  font:11.5px/1.45 var(--f-mono);color:var(--fg);background:var(--sunk);border:1px solid var(--line);
+  border-radius:var(--r);padding:8px}
 
 /* ── LAYER 1 · the card ───────────────────────────────────────────────────── */
 .card{position:relative;background:var(--paper);border:1px solid var(--line2);
@@ -826,7 +843,7 @@ figure.shot .shot-mt{display:none;font:10.5px var(--f-mono);color:var(--dim2);ma
   @page{margin:14mm}
   /* .fin repeats the row header's done-box and verdict chip, and paper does not
      scroll — one tick mark and one verdict per step is enough */
-  .pill,.filep,.ctl,.audit,.copy,.gate,.rr,.fin{display:none!important}
+  .pill,.filep,.copyp,.ctl,.audit,.copy,.gate,.rr,.fin{display:none!important}
   body{background:var(--print-bg);padding:0;max-width:none;font-size:10.5pt}
   .card,.dia,.box,.cmd,li.step,.phase,.foot,tr,section.results .top,section.results h2{break-inside:avoid}
   .card{box-shadow:none;break-after:avoid}

@@ -3,6 +3,78 @@
 Semver for the standard. A cap change, or a change to the card's shape, is a **major** bump. Every
 deliverable's footer names the version that built it.
 
+## 3.10.0 — 2026-12-10 · a claude.ai artifact keeps what the human enters, and every copy has a way out
+
+**Why.** Pages are published as claude.ai artifacts so the human can answer from any device, a mockup review
+page among them: they tick go, change or skip and an option on each card. There nothing they ticked ever
+reached the agent (ANIMATION_STUDIO, reproduced 2026-12-10). The state lived in one browser only: the page
+took https for `flowviz serve`, so every sidecar load and save failed (`server down`, `save rejected`) and
+other devices and the agent saw nothing. **Copy captures for agent** called only `navigator.clipboard`, which a
+cross-origin sandboxed frame with no clipboard delegated refuses: the button said `clipboard blocked` and
+copied nothing (3.9.1's test stubbed the clipboard, so it never saw this). **Send to agent** and **Save
+evidence** needed a server or a download, neither of which the artifact allows.
+
+**The claude.ai store** (`caiStart()`, `caiSnap()`, `caiAbsorb()`, `caiFit()`, `caiWrite()` in `template/flow.js`;
+SPEC §6). When `window.claude.use` exists the page is not served: it makes no `_flow/` call at all. Once
+`claude.use("db")` answers, the state lives in one document, `flowviz/<doc>`, in the sidecar's shape: read once
+the store answers for real (`fromCache` false), merged with this browser's copy by the sidecar's rule (a union at
+key level, the newer `savedAt` winning where both hold a key; a newer browser still takes in keys only the store
+holds), then written on every save, debounced as before, one write in flight, only when what it would write
+changed (compared key-sorted, `savedAt` aside), never before that read and never starter data. Later snapshots
+from another device merge the same way, live. The document cap is 256 KiB: the page writes up to 240 KiB, leaving
+out pixels (`data:` URIs; the record stays), then superseded runs' output, then the longest outputs cut to their
+first and last 2000 characters. A capture that lost anything carries `cut: {at, …}` at its own `at`, so a cut
+copy never replaces the whole one the browser that took it holds, even after another device saves it again;
+`leftOut` lists them and the pill counts them. Pill: `claude.ai …`, `loaded from claude.ai` or `claude.ai ·
+nothing saved yet`, `saved to claude.ai 14:05 PST` (`· 1 left out`), `claude.ai: <code>` (a terminal code stops
+writing for the visit; `unavailable` is tried once more), `browser only` when the store answers null or not in
+10 s. With no store the page works as from Finder.
+
+**Browser only** (`noDisk()`, `fvServer()`). On any other host, a sidecar load that fails without
+`flowviz serve`'s own answer (it names itself in `Server`, so its 404 for a sidecar not written yet is still an
+ordinary first load), or a `PUT` answered 405 or 501, puts the page in `browser only` once, with the state
+button back and no send to agent, instead of an error on every save. If `window.claude` has appeared by then
+(a runtime that arrives after the first run), the page becomes a claude.ai one instead.
+
+**Copies** (`copyText()`, `selectionCopy()`, `copyPanel()` in `template/flow.js`; `.copyp` in `template/flow.css`;
+`copyText()` in `template/draw.js`, through `FLOWVIZ.copyText`). In a frame, a selection copy (a hidden textarea
+and `execCommand('copy')`) goes first, inside the click; elsewhere the clipboard API first, as before. When both
+refuse, the copy panel opens with the whole text selected and says to press ⌘C (Ctrl+C) and paste it in the
+chat; never `alert()`. The label says which: `… copied`, `… copied by selection`, `copy it from the box`. On
+claude.ai **send to agent** (same `#flowSend`) saves to the store at once and says `saved: tell the agent`; with
+no store it copies the block. **Save evidence** and the **state** button open the panel there instead of a
+download. Served by `flowviz serve`, every one of them behaves as before.
+
+**`flowviz pull <page>.html <file|->`** (`bin/flowviz-pull.py`). Lands state the agent got some other way as
+`<doc>.flow.json`: db_get's whole answer (its summary skipped), a bare state object, or a pasted copy block
+(turned back into the state's shape). Merged by the page's rule, the sidecar backed up first; a doc id that is
+not the page's, or state older than the last `flowviz relabel`, is refused; what the store left out is printed;
+a block's missing tick is kept and named, since a block cannot say a box was unticked. `flowviz captures`, and
+readers such as ANIMATION_STUDIO's `cartoon:mockup read`, work unchanged. AGENTS.md has a short *Publishing a
+page to claude.ai*; the cheat sheet, README, CLAUDE.md and the no-sidecar hint of `captures` say the same.
+
+Tested with `test/claude-store.cjs` (new: the fixture `test/store.src.html`, built into a scratch folder and
+driven in headless Chrome inside a sandboxed iframe on another origin with no clipboard delegated, as claude.ai
+frames it), 49 of 49: with no `window.claude` the page reads `browser only`, sends no `PUT`, keeps ticks across a
+reload, and copies by selection (`0 captures · 2 ticks copied by selection`, the block on the clipboard) or,
+with that refused too, opens the panel focused and selected. With a stub `window.claude` whose `use("db")` is
+an in-memory store with the platform's shapes (frozen snapshots, `exists`, `fromCache`, `hasPendingWrites`, a
+cached empty answer first, a 256 KiB check, polling as the platform refreshes): the ticks, words and output land
+in `flowviz/store-test`; a second device with an empty browser loads them and writes nothing; a change on it
+reaches the first while open, with no write loop; no `_flow/` or sidecar request is made; a 400 KB output is cut
+to 4.6 KB in the store and stays whole in its browser, also after the other device saves over it; a refused
+`set` reads `claude.ai: invalid_argument`, and send to agent then copies the block; `use("db")` null reads
+`browser only`; a runtime that sets `window.claude` only after the first run is found when the sidecar load
+fails, and the store is used; send to agent says `saved: tell the agent`; Save evidence opens the panel. Served by
+`flowviz serve`: `disk-backed`, the sidecar written, `send.json` left. `flowviz pull` on the stub's answer as
+db_get prints it, on a pasted block (alone, and onto a newer sidecar), on another page's id and on an older
+state, then `flowviz captures`. The human's case before and after, the same framed page, two ticks, a real
+click: built by 3.9.1, `clipboard blocked` and the clipboard untouched; built by 3.10.0, `0 captures · 2 ticks
+copied by selection` and the block, both ticks in it, on the clipboard. Opened directly, both copy as before. PLAN.html and the three examples rebuilt and audit clean.
+
+Minor: no cap, id or sidecar field changed (a capture may now carry `cut`, which a page keeps like any key it
+does not know). A page built before 3.10.0 keeps the old behaviour until it is rebuilt and republished.
+
 ## 3.9.1 — 2026-12-07 · Copy captures for agent carries every box ticked
 
 **Why.** Where a page is not served, a claude.ai artifact among them, **Copy captures for agent** is the only

@@ -5,7 +5,8 @@ import sys
 
 BIN = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(BIN)
-COMMANDS = ('new', 'build', 'audit', 'serve', 'captures', 'fold', 'results', 'relabel', 'shot', 'pr', 'archive', 'wait')
+COMMANDS = ('new', 'build', 'audit', 'serve', 'captures', 'fold', 'results', 'relabel', 'shot', 'pr', 'archive', 'wait',
+            'pull')
 
 
 def version():
@@ -41,6 +42,9 @@ SHEET = r'''FLOW_VIZ {v} — reports and drawings an agent hands back to one hum
                                                 press send to agent in the pill, which wakes you; again for more
     7  $F captures <dir>/<NAME>.html            what they pasted, per step, every note, every step they
                                                 added (+ b3a, in place) and every to-do
+       published to claude.ai instead (declare {{db:{{}},user:{{}}}} on the artifact, then publish):
+       db_get the artifact's flowviz/<doc> into a file, or take the copy block they pasted, then
+       $F pull <dir>/<NAME>.html <file>         lands it beside the page as the sidecar; then captures
     8  $F fold <dir>/<NAME>.src.html            steps they added, into the source under the same ids;
                                                 write what fold leaves, rebuild, audit (--todo t2: a to-do too)
     9  $F results <dir>/<NAME>.src.html         once they have run it: a Results section on top (outcome,

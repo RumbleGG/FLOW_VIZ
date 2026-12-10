@@ -38,6 +38,7 @@ $F audit --browser ~/work/sto/STO.html    # 4. fix every OVER and FAIL
 $F serve ~/work/sto --open                # 5. hand over, served
 $F wait ~/work/sto/STO.html               # 6. in the background: exits with their captures when they press send to agent
 $F captures ~/work/sto/STO.html           # later: what they pasted (text and images), every note and override, every step or to-do they added
+$F pull ~/work/sto/STO.html db.txt        # published to claude.ai instead: what db_get read (or a pasted block) -> the sidecar
 $F fold ~/work/sto/STO.src.html           # the steps they added in the page, into the source, same ids
 $F results ~/work/sto/STO.src.html        # once they have run it all: start the Results section
 $F relabel ~/work/sto/STO.src.html        # an older report onto a, b, c and b1, b2: what was pasted moves too
@@ -652,7 +653,29 @@ why; *the output changed after it was set* means they have not looked again.
 No sidecar means they opened the file from Finder, or the page lives where nothing is served (a claude.ai
 artifact). Don't guess: ask them to `flowviz serve` the folder, or to press **Copy captures for agent** and
 paste the block to you: JSON with what they typed (`vars`), ticked (`checks`), pasted (`captures`) and
-finished (`done`), and any notes, added steps and to-dos.
+finished (`done`), and any notes, added steps and to-dos. `$F pull <page>.html <file>` lands a pasted block
+as the sidecar, so `captures` reads it.
+
+### Publishing a page to claude.ai
+
+When they will answer away from the desk, publish the built page as a claude.ai artifact. Its state then
+lives in the artifact's store, one document, `flowviz/<doc>`, in the sidecar's shape:
+
+1. **Declare the store** on the artifact, `{db:{}, user:{}}` (`declare_capabilities`). A new artifact:
+   publish, then declare. One that exists and gains it: declare first, then publish the rebuilt page.
+2. **Tell them**: tick and type as usual; the pill says `saved to claude.ai <time>`, on any device they open
+   it on; **send to agent** saves at once, and then they tell you in the chat.
+3. **Read it**: `db_get` with the artifact's slug and path `flowviz/<doc>`; put its whole answer in a file,
+   then `$F pull <page>.html <file>`. It merges the state into `<doc>.flow.json` beside the page, refuses
+   another page's doc id, and prints anything the store left out (an output too long to fit is cut there;
+   the whole stays in the browser that took it). Then `$F captures`, and every reader of the sidecar, as
+   for a served page.
+
+`browser only` in the pill means the page has no store (not declared, or signed out); `claude.ai: <code>`
+means a write was refused (`invalid_argument`: this viewer may not write). Then **Copy captures for agent**
+is the way back: the artifact refuses the clipboard, so it copies by selection or opens a box with the
+block selected for ⌘C, and `pull` takes the pasted block. A block lists ticked boxes only: it cannot say one
+was unticked, so `pull` keeps a tick disk has and says so.
 
 ## Ten things not to do
 

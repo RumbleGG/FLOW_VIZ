@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="flowviz-doc" content="store-test">
+<meta name="flowviz-kind" content="report">
+<title>The store keeps what the human ticks</title>
+<!-- flowviz:head -->
+</head>
+<body>
+
+<!-- ══════════════ LAYER 1 — THE CARD ══════════════
+     One screen, never scrolls. The title is a claim with a verb, ≤70 chars.
+     Verdict ≤50 words · so what ≤30 · ≤5 vitals · ≤4 next, each tagged. -->
+<div class="card">
+  <div class="top">
+    <span class="chip warn"><span class="d"></span>A test fixture</span>
+    <span class="meta">2026-12-10 · test/claude-store.cjs builds and drives this page</span>
+  </div>
+
+  <h1>The store keeps what the human ticks</h1>
+
+  <div class="slot">
+    <span class="k">Verdict</span>
+    <div class="v" data-slot="verdict">Ticks, words and pasted output reach the agent from a claude.ai artifact, from a page nobody serves, and from flowviz serve.</div>
+  </div>
+
+  <div class="slot wh">
+    <span class="k">So what</span>
+    <div class="v" data-slot="sowhat">The harness fails when any of the three loses an answer.</div>
+  </div>
+
+  <div class="vitals">
+    <div><div class="n">0</div><div class="l">first measure</div></div>
+    <div><div class="n">0</div><div class="l">second measure</div></div>
+    <div><div class="n">0</div><div class="l">third measure</div></div>
+  </div>
+
+  <div class="next">
+    <span class="k">Next</span>
+    <ol>
+      <li>Name the first thing the reader should do <span class="badge ro">read-only</span></li>
+      <li>Name the change the reader should approve <span class="badge w">write</span></li>
+    </ol>
+  </div>
+</div>
+
+<!-- ══════════════ LAYER 2 — THE SPINE ══════════════
+     Exactly one diagram. The default is a drawing (≤9 boxes): write its spec and
+     depth, the runtime draws it. A hand-written <div class="dia"><svg>…</svg></div>
+     is allowed instead. Extra diagrams go inside rows. -->
+<div class="spine">
+<figure class="fv-drawing">
+<script type="application/json">
+{
+  "id": "spine",
+  "name": "System name",
+  "title": "Say what this picture shows, as a claim with a verb",
+  "lede": "Two sentences at most: what the drawing shows and the one thing to notice in it.",
+  "grid": {"cols": 4, "rows": 1},
+  "zones": [
+    {"id": "zone1", "label": "Zone name", "cols": [1, 3], "rows": [0, 0], "tone": "neutral"}
+  ],
+  "nodes": [
+    {"id": "box1", "label": "Box 1", "kind": "client", "icon": "user", "at": [0, 0], "tech": "technology", "peek": "One sentence: what this box does, and the number that matters most.", "facts": ["a fact with a number"]},
+    {"id": "box2", "label": "Box 2", "kind": "service", "icon": "service", "at": [1, 0], "tech": "technology", "peek": "One sentence: what this box does, and the number that matters most.", "facts": ["a fact with a number"]},
+    {"id": "box3", "label": "Box 3", "kind": "service", "icon": "service", "at": [2, 0], "tech": "technology", "peek": "One sentence: what this box does, and the number that matters most.", "facts": ["a fact with a number"]},
+    {"id": "box4", "label": "Box 4", "kind": "data", "icon": "db", "at": [3, 0], "tech": "technology", "peek": "One sentence: what this box does, and the number that matters most.", "facts": ["a fact with a number"]}
+  ],
+  "edges": [
+    {"id": "box1-box2", "from": "box1", "to": "box2", "mode": "sync", "label": "protocol", "ms": "latency", "peek": "One sentence: what travels on this connection and why."},
+    {"id": "box2-box3", "from": "box2", "to": "box3", "mode": "sync", "label": "protocol", "ms": "latency", "peek": "One sentence: what travels on this connection and why."},
+    {"id": "box3-box4", "from": "box3", "to": "box4", "mode": "sync", "label": "protocol", "ms": "latency", "peek": "One sentence: what travels on this connection and why."}
+  ],
+  "flows": []
+}
+</script>
+<div class="fv-depth" hidden>
+<section data-for="box1">
+  <p>Layer 3 for this box: tables, logs and <code>file:line</code> citations, as long as it needs.</p>
+</section>
+</div>
+</figure>
+</div>
+
+<div class="ctl">
+  <button id="flowExpand">Expand all</button>
+  <button id="flowCollapse">Collapse all</button>
+  <button id="flowAgentCopy">Copy captures for agent</button>
+  <button id="flowEvidence">Save evidence</button>
+  <span class="hint">nothing is open at load, by design</span>
+</div>
+
+<!-- ══════════════ THE ROWS ══════════════
+     As few rows as the argument needs: ≤6 is a ceiling, never a target. An answer is
+     one row and no playbook; something to run adds one action row. A row is an idea
+     the human needs, never a letter to fill.
+     ≤3 section headers (≤4 words each: what the rows below are for).
+     Every row says what it is for with data-kind — the page draws the label:
+       read    context · finding · record      (no steps inside)
+       action  investigation · test · change · rollback   (steps inside)
+               decision                        (yours to approve or choose)
+     Each summary is a claim with a verb, ≤14 words. Layer 3 goes inside.
+     Rows and steps run top to bottom, once: every restore point and prerequisite
+     sits above the write it serves, then the write, the test, the rollback.
+     A picture they should see (a screenshot: flowviz shot; a photo that exists) is a
+     figure inside a row or a step, never on the card or the spine; build inlines it:
+       <figure class="shot"><img src="shots/ready.png"><figcaption>One sentence: what to look at.</figcaption></figure> -->
+<h2 class="sec">What the human answers</h2>
+<details class="row" data-row="a" data-kind="test">
+<summary><span class="ord">a</span><span class="cl">The human ticks a verdict and pastes one output</span><span class="rt">1 min</span></summary>
+<div class="in">
+<p>One card, as a mockup review page asks it.</p>
+<label class="chk"><input type="checkbox" data-ck="n1-go"><span>go</span></label>
+<label class="chk"><input type="checkbox" data-ck="n1-change"><span>change</span></label>
+<label class="chk"><input type="checkbox" data-ck="n1-skip"><span>skip</span></label>
+<p><input data-var="n1-words" placeholder="your words (optional)" spellcheck="false"></p>
+<div class="pb" data-pb="playbook">
+  <div class="hd">
+    <span class="t">Paste one output</span>
+    <span class="tgt">target <input data-var="host" placeholder="the machine these commands run on" spellcheck="false"></span>
+    <span class="prog">0 / 0 done</span>
+  </div>
+  <ol class="steps">
+    <li class="step" data-step="a1" data-risk="ro">
+      <input type="checkbox" class="done">
+      <details class="sd">
+        <summary><span class="n"></span><span class="ds">Print the word the pass rule looks for.</span></summary>
+        <div class="in">
+          <div class="cmd"><button class="copy">copy</button><pre><code>echo PASS_SIGNAL</code></pre></div>
+          <p class="expect"><b>Pass:</b> what good output looks like &nbsp;·&nbsp; <i>Fail:</i> what bad output looks like</p>
+          <div class="cap">
+            <div class="cl">Paste output <span class="kp">captures["a1"]</span></div>
+            <textarea data-cap="a1" data-pass="\bPASS_SIGNAL\b" data-fail="\bFAIL_SIGNAL\b"
+              placeholder="paste the terminal output here — it saves as you type"></textarea>
+            <div class="ft">
+              <span>exit <input class="ec" data-ec="a1" placeholder="0"></span>
+              <span data-cnt="a1">empty</span><span data-at="a1"></span>
+              <span class="rn" data-run="a1"></span>
+              <button class="rr" data-rr="a1" title="keep this attempt and clear the box">re-run</button>
+            </div>
+            <input class="nt" data-note="a1" placeholder="note for the agent (optional)">
+          </div>
+          <details class="more"><summary>why this step</summary>
+          <div class="in"><p>Traps, fallbacks and <code>file:line</code> citations, as long as it needs.</p></div></details>
+        </div>
+      </details>
+      <span class="ctr"><span class="badge ro">read</span>
+        <button class="copy">⧉</button><span class="vd" data-vd="a1">—</span></span>
+    </li>
+  </ol>
+</div>
+</div>
+</details>
+
+
+<!-- flowviz:foot -->
+<!-- flowviz:js -->
+</body>
+</html>

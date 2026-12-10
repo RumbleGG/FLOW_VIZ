@@ -7,7 +7,7 @@
 <meta name="flowviz-kind" content="report">
 <meta name="flowviz-pr" content='{"url": "https://git.example.test/shop/shop-api/pull/418", "number": 418, "head": "8021405c657a8e0ff2f76bcc0b2f8273006ea6b9", "pr": "pr/pr.json", "diff": "pr/pr.diff", "checkout": "checkout"}'>
 <title>Refunds ride the payment path and change three things it shares</title>
-<script>window.FLOW={"doc": "pr-418", "version": "3.9.1", "kind": "report", "built": "2026-12-08T08:15:47Z", "path": "/Users/anthoz/Projects/FLOW_VIZ/examples/pr/PR-418.html", "bin": "/Users/anthoz/Projects/FLOW_VIZ/bin/flowviz", "archive": "/Users/anthoz/Archive", "stem": "flow-viz-pr-418"};
+<script>window.FLOW={"doc": "pr-418", "version": "3.10.0", "kind": "report", "built": "2026-12-10T16:42:24Z", "path": "/Users/anthoz/Projects/FLOW_VIZ/examples/pr/PR-418.html", "bin": "/Users/anthoz/Projects/FLOW_VIZ/bin/flowviz", "archive": "/Users/anthoz/Archive", "stem": "flow-viz-pr-418"};
 (function(){var h=document.documentElement;h.setAttribute("data-kind",FLOW.kind);try{var q=(location.search.match(/[?&]theme=(light|dark)/)||[])[1];var s=JSON.parse(localStorage.getItem("flowviz:"+FLOW.doc)||"{}"),u=s.ui||{};var t=q||u.theme||"auto";var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);h.setAttribute("data-theme",d?"dark":"light");if(u.motion===false)h.classList.add("still");}catch(e){h.setAttribute("data-theme","light");}})();</script>
 <style>
 /* ===========================================================================
@@ -143,6 +143,23 @@ pre code{background:none;border:none;padding:0;font-size:12.5px}
 @keyframes filep-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.filep{animation:filep-fade .12s linear}}
 @keyframes filep-fade{from{opacity:0}to{opacity:1}}
+/* the copy panel: where the clipboard says no (a claude.ai artifact), the text to copy by
+   hand, already selected. On <body>, fixed, opened on demand; flow.js owns it. */
+.copyp{position:fixed;left:50%;top:56px;transform:translateX(-50%);z-index:63;
+  width:min(640px,calc(100vw - 28px));box-sizing:border-box;background:var(--panel2);
+  border:1px solid var(--line);border-radius:var(--r2);padding:10px 12px 12px;box-shadow:var(--sh);
+  font:12px/1.45 var(--f-ui);color:var(--dim)}
+.copyp[hidden]{display:none}
+.copyp .hd{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.copyp .hd .k{margin:0;flex:1}
+.copyp .x{background:none;border:1px solid var(--line);color:var(--acc);font:11.5px var(--f-ui);
+  cursor:pointer;padding:1px 7px;border-radius:4px}
+.copyp .x:hover{border-color:var(--line2)}
+.copyp .why{margin:0 0 8px}
+.copyp kbd{font:10.5px var(--f-mono);color:var(--fg);border:1px solid var(--line2);border-radius:3px;padding:0 3px}
+.copyp textarea{display:block;width:100%;box-sizing:border-box;height:min(46vh,360px);resize:vertical;margin:0;
+  font:11.5px/1.45 var(--f-mono);color:var(--fg);background:var(--sunk);border:1px solid var(--line);
+  border-radius:var(--r);padding:8px}
 
 /* ── LAYER 1 · the card ───────────────────────────────────────────────────── */
 .card{position:relative;background:var(--paper);border:1px solid var(--line2);
@@ -838,7 +855,7 @@ figure.shot .shot-mt{display:none;font:10.5px var(--f-mono);color:var(--dim2);ma
   @page{margin:14mm}
   /* .fin repeats the row header's done-box and verdict chip, and paper does not
      scroll — one tick mark and one verdict per step is enough */
-  .pill,.filep,.ctl,.audit,.copy,.gate,.rr,.fin{display:none!important}
+  .pill,.filep,.copyp,.ctl,.audit,.copy,.gate,.rr,.fin{display:none!important}
   body{background:var(--print-bg);padding:0;max-width:none;font-size:10.5pt}
   .card,.dia,.box,.cmd,li.step,.phase,.foot,tr,section.results .top,section.results h2{break-inside:avoid}
   .card{box-shadow:none;break-after:avoid}
@@ -2585,8 +2602,8 @@ figure.shot .shot-mt{display:none;font:10.5px var(--f-mono);color:var(--dim2);ma
 </details>
 
 <div class="foot">
-<span class="v">FLOW-VIZ v3.9.1</span> · doc <code>pr-418</code> · template <code>report@3.9.1</code> · built 2026-12-08 · sha <code>65fa5de</code> · state <code>pr-418.flow.json</code>
-<div class="rb">Roll back the standard to this version: <span class="inl"><code id="flowRb">git -C ~/Projects/FLOW_VIZ checkout v3.9.1</code><button class="copy" data-for="flowRb">copy</button></span></div>
+<span class="v">FLOW-VIZ v3.10.0</span> · doc <code>pr-418</code> · template <code>report@3.10.0</code> · built 2026-12-10 · sha <code>23c0605+dirty</code> · state <code>pr-418.flow.json</code>
+<div class="rb">Roll back the standard to this version: <span class="inl"><code id="flowRb">git -C ~/Projects/FLOW_VIZ checkout v3.10.0</code><button class="copy" data-for="flowRb">copy</button></span></div>
 </div>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true" focusable="false">
 <!-- FLOW_VIZ icon sprite.
@@ -3413,7 +3430,8 @@ figure.fv-drawing{break-inside:avoid}
    window.FLOWVIZ is the contract with draw.js (see CLAUDE.md): the live state,
    save(), onHydrate(fn), auditHooks, ptTime() and flash(). draw.js keeps its
    notes and view state in this same object, so one sidecar holds everything
-   the human left, and one PUT lands it on disk.
+   the human left, and one PUT lands it on disk. On a claude.ai artifact the
+   same object lives in the artifact's store instead (see "claude.ai" below).
    =========================================================================== */
 (function () {
   'use strict';
@@ -3422,7 +3440,12 @@ figure.fv-drawing{break-inside:avoid}
   var VER = FLOW.version || '0.0.0';
   var KIND = FLOW.kind || 'report';
   var LSKEY = 'flowviz:' + DOC;
-  var served = /^https?:$/.test(location.protocol);
+  /* A claude.ai artifact is fetched over https but nothing there answers _flow/: it keeps the
+     state in the artifact's own store instead (claude.use("db"), the doc flowviz/<doc>), so
+     the page never calls _flow/ at all there. See "claude.ai" below.                    */
+  var CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
+  var served = !CLAUDE && /^https?:$/.test(location.protocol);
+  var diskless = false;      // served, but nothing answers _flow/: the page keeps to this browser
 
   var st = {
     schema: 6, doc: DOC, flowviz: VER, savedAt: null,
@@ -3444,7 +3467,9 @@ figure.fv-drawing{break-inside:avoid}
     onHydrate: function (fn) { if (typeof fn === 'function') hydrateHooks.push(fn); },
     auditHooks: [],
     ptTime: function (iso, withSeconds) { return ptTime(iso, withSeconds); },
-    flash: function (b, t) { flash(b, t); }
+    flash: function (b, t) { flash(b, t); },
+    // the clipboard, a selection copy, then the copy panel; done('clipboard'|'selection'|'panel')
+    copyText: function (t, title, done) { copyText(t, title, done || function () {}); }
   };
   if (!document.documentElement.hasAttribute('data-kind')) {
     document.documentElement.setAttribute('data-kind', KIND);
@@ -3575,10 +3600,20 @@ figure.fv-drawing{break-inside:avoid}
       Object.keys(st.vars).some(function (k) { return st.vars[k]; });
   }
 
+  /* A page served by something other than `flowviz serve` (a static server, a host that is
+     not claude.ai) has no _flow/ to save to: a failed load that is not flowviz serve's own
+     answer means every PUT would fail too, so the page keeps to this browser and says so
+     once, instead of an error on every save. flowviz serve names itself in Server, and its
+     404 for a sidecar not written yet is the ordinary first load: that changes nothing. */
+  function fvServer(r) { return /^flowviz-serve\//.test((r && r.headers && r.headers.get('Server')) || ''); }
   if (served) {
     fetch('./' + DOC + '.flow.json', { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (r) {
+        if (!r.ok) { if (!fvServer(r)) noDisk(); return null; }
+        return r.json().catch(function (e) { if (fvServer(r)) throw e; noDisk(); return null; });
+      }, function () { noDisk(); return null; })
       .then(function (d) {
+        if (diskless || CLAUDE) return;
         if (d && (!st.savedAt || (d.savedAt || '') > st.savedAt)) {
           live = false; merge(upgrade(d)); renderAdditions(); hydrate(); applyTheme(); live = true; sendKept();
           loadedFrom = 'sidecar';
@@ -3605,18 +3640,265 @@ figure.fv-drawing{break-inside:avoid}
   function save() {
     clearTimeout(timer);
     timer = setTimeout(function () {
+      timer = null;
       st.savedAt = new Date().toISOString();
       try { localStorage.setItem(LSKEY, JSON.stringify(st)); } catch (e) {}
-      if (!served) { setPill('', 'local only'); return; }
+      if (CLAUDE) { caiSave(); return; }
+      if (!served) { setPill('', diskless ? 'browser only' : 'local only'); return; }
       fetch('_flow/state/' + DOC, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(st, null, 2)
       }).then(function (r) {
+        // a server that does not take a PUT at all is not flowviz serve: stop asking it
+        if ((r.status === 405 || r.status === 501) && !fvServer(r)) { noDisk(); return; }
         setPill(r.ok ? 'disk' : 'err', r.ok ? 'saved ' + ptTime(st.savedAt)
           : r.status === 409 ? 'ids moved: reload' : 'save rejected');
         if (pill && r.ok) pill.title = 'last saved ' + st.savedAt + ' — stored as UTC, shown as Pacific';
       }).catch(function () { setPill('err', 'server down'); });
     }, 700);
+  }
+  /* served, and nothing answers _flow/: from here the page is what it is from Finder, said
+     once in the pill, with the state button back and no send to agent to fail             */
+  function noDisk() {
+    if (diskless || !served) return;
+    served = false;
+    if (sendBtn) { if (sendBtn.previousSibling) sendBtn.previousSibling.remove(); sendBtn.remove(); sendBtn = null; }
+    // claude.ai's runtime arrived after this script's first run: it is a claude.ai artifact after all
+    if (window.claude && typeof window.claude.use === 'function') {
+      CLAUDE = true; sendButton(); if (dl) dl.style.display = ''; caiStart(); return;
+    }
+    diskless = true;
+    setPill('', 'browser only');
+    if (pill) pill.title = 'Nothing here saves beside the page: what you enter stays in this browser. ' +
+      'Copy captures for agent, or serve the folder with flowviz serve.';
+    if (dl) dl.style.display = '';
+    console.log('[flowviz] ' + DOC + ': nothing answers _flow/ here; keeping state in this browser');
+  }
+
+  /* ── claude.ai: the artifact's own store ────────────────────────────────────
+     A page published as a claude.ai artifact that declares {db:{}, user:{}} keeps its
+     state in one document of the artifact's store, flowviz/<doc>, in the sidecar's
+     shape. The agent reads it with db_get and lands it beside the page with
+     `flowviz pull`, so `captures` and every reader of the sidecar work unchanged.
+     The platform's rules, kept here:
+       · claude.use('db') answers later, never in this first run, and may answer null
+         (not declared, signed out): the page is then what it is from Finder;
+       · nothing is written before a read has answered for real (fromCache false): a
+         cached or missing answer does not mean nothing is stored;
+       · one write at a time, and only when what would be written changed;
+       · a document holds 256 KiB at most: what cannot fit is left out of the store,
+         never out of this browser, marked on its capture (`cut`), listed in `leftOut`,
+         and counted in the pill.
+     The merge is the sidecar's: a union at key level, the newer savedAt winning where
+     both hold a key. Where this browser is the newer, it still takes in the keys only
+     the store holds, because another device wrote them, and then brings the store level. */
+  var CAI = { ref: null, read: false, dead: false, none: '', writing: null, again: false,
+              sig: null, retried: false, timer: null };
+  var CAI_MAX = 240 * 1024;        // under the store's 256 KiB a document, with room for its own encoding
+  var CAI_DEAD = { revoked: 1, not_granted: 1, capability_disabled: 1, capability_removed: 1,
+                   invalid_argument: 1, transform_error: 1 };
+  function caiStart() {
+    if (!CLAUDE) return;
+    setPill('', 'claude.ai …');
+    if (pill) pill.title = 'Waiting for this artifact’s store; what you enter is kept in this browser meanwhile';
+    CAI.timer = setTimeout(function () {
+      caiNone('The store has not answered: what you enter is kept in this browser, and goes up if it does.');
+    }, 10000);
+    var p;
+    try { p = Promise.resolve(window.claude.use('db')); } catch (e) { p = Promise.resolve(null); }
+    p.then(function (db) {
+      if (!db) {
+        clearTimeout(CAI.timer);
+        return caiNone('This view has no store (the artifact does not declare db, or you are signed out): ' +
+          'what you enter stays in this browser. Copy captures for agent and paste it in the chat.');
+      }
+      try { CAI.ref = db.doc('flowviz/' + DOC); }
+      catch (e) { clearTimeout(CAI.timer); return caiFail({ code: 'invalid_argument', message: String((e && e.message) || e) }); }
+      caiListen(true);
+    }, function () {
+      clearTimeout(CAI.timer);
+      caiNone('This view has no store: what you enter stays in this browser.');
+    });
+  }
+  /* subscribe once; a listener the host would not set up ends with `unavailable`, and a
+     fresh one is the only recovery: one more, a few seconds later                        */
+  function caiListen(again) {
+    try {
+      CAI.ref.onSnapshot(caiSnap, function (e) {
+        clearTimeout(CAI.timer); caiFail(e);
+        if (again && caiCode(e) === 'unavailable' && !CAI.read) setTimeout(function () { caiListen(false); }, 2000 + Math.random() * 3000);
+      });
+    } catch (e) { clearTimeout(CAI.timer); caiFail(e); }
+  }
+  function caiNone(why) {
+    if (CAI.read || CAI.dead) return;
+    CAI.none = why;
+    setPill('', 'browser only');
+    if (pill) pill.title = why;
+  }
+  function caiCode(e) { return (e && typeof e.code === 'string' && e.code) || 'unavailable'; }
+  function caiFail(e) {
+    var c = caiCode(e);
+    if (CAI_DEAD[c]) CAI.dead = true;
+    setPill('err', 'claude.ai: ' + c);
+    if (pill) pill.title = 'Not saved to claude.ai (' + c + (e && e.message ? ': ' + e.message : '') +
+      '). What you enter is kept in this browser: Copy captures for agent and paste it in the chat.';
+    console.warn('[flowviz] ' + DOC + ': claude.ai store ' + c, e);
+  }
+  // what is stored, keys in one order and savedAt left out: equal means there is nothing to write
+  function canon(v) {
+    if (Array.isArray(v)) return v.map(canon);
+    if (!v || typeof v !== 'object') return v;
+    var o = {};
+    Object.keys(v).sort().forEach(function (k) { if (v[k] !== undefined) o[k] = canon(v[k]); });
+    return o;
+  }
+  function caiSig(d) {
+    var c = canon(d || {});
+    delete c.savedAt;
+    return JSON.stringify(c);
+  }
+  function bytes(s) { return new Blob([s]).size; }
+  /* What goes in the store: the state, less what cannot fit. Pixels never do (a data: URI
+     in an image record leaves, its record stays); then, only when over the cap, the output
+     of superseded runs, then the longest outputs, cut to their first and last 2000
+     characters. A capture that lost anything carries `cut: {at, chars?, runs?, images?}`,
+     `at` being the capture's own, so the mark travels with it through every device and
+     says which moment it describes; `leftOut` lists them all, and `flowviz pull` prints it. */
+  function caiFit(src) {
+    var d = JSON.parse(JSON.stringify(src));
+    var caps = (d.captures && typeof d.captures === 'object') ? d.captures : {};
+    function size() { return bytes(JSON.stringify(d)); }
+    function mark(r) { return (r.cut = (r.cut && typeof r.cut === 'object') ? r.cut : { at: r.at || null }); }
+    Object.keys(caps).forEach(function (id) {
+      var r = caps[id];
+      if (!r || typeof r !== 'object') return;
+      if (r.cut && (typeof r.cut !== 'object' || r.cut.at !== (r.at || null))) delete r.cut;   // a mark for an older paste
+      [r].concat(Array.isArray(r.runs) ? r.runs : []).forEach(function (x) {
+        (x && Array.isArray(x.images) ? x.images : []).forEach(function (im) {
+          Object.keys(im || {}).forEach(function (k) {
+            if (typeof im[k] !== 'string' || !/^data:/i.test(im[k])) return;
+            delete im[k];
+            var c = mark(r); c.images = (c.images || 0) + 1;
+          });
+        });
+      });
+    });
+    if (size() > CAI_MAX) Object.keys(caps).forEach(function (id) {
+      (caps[id] && Array.isArray(caps[id].runs) ? caps[id].runs : []).forEach(function (p, i) {
+        if (!p || !p.text) return;
+        p.text = '';
+        var c = mark(caps[id]); (c.runs = c.runs || []).push(i);
+      });
+    });
+    if (size() > CAI_MAX) Object.keys(caps).filter(function (id) {
+      return caps[id] && typeof caps[id].text === 'string' && caps[id].text.length > 4000;
+    }).sort(function (a, b) { return caps[b].text.length - caps[a].text.length; }).some(function (id) {
+      var t = caps[id].text;
+      caps[id].text = t.slice(0, 2000) + '\n… ' + (t.length - 4000) +
+        ' characters left out of the claude.ai copy …\n' + t.slice(-2000);
+      mark(caps[id]).chars = t.length;
+      return size() <= CAI_MAX;
+    });
+    var left = Object.keys(caps).filter(function (id) { return caps[id] && caps[id].cut; }).map(function (id) {
+      return Object.assign({ path: 'captures/' + id }, caps[id].cut);
+    });
+    delete d.leftOut;
+    if (left.length) d.leftOut = left;
+    var n = size();
+    return { data: d, left: left, bytes: n, over: n > CAI_MAX };
+  }
+  /* A copy from the store, into this page. A capture the store holds cut short never
+     replaces the whole one this browser holds from the same moment (its `cut.at` is this
+     capture's `at`). True when anything here moved; then the page is painted again, as a
+     sidecar load paints it. */
+  function caiAbsorb(raw) {
+    var d = upgrade(JSON.parse(JSON.stringify(raw)));
+    if (!d || typeof d !== 'object' || (d.doc && d.doc !== DOC)) return false;
+    delete d.leftOut;                                 // derived on every write: never state
+    var before = caiSig(st), has = Object.prototype.hasOwnProperty;
+    if (!st.savedAt || (d.savedAt || '') > st.savedAt) {
+      Object.keys((d.captures && typeof d.captures === 'object') ? d.captures : {}).forEach(function (id) {
+        var x = d.captures[id], mine = st.captures[id];
+        if (x && x.cut && mine && !mine.cut && x.cut.at === (mine.at || null)) d.captures[id] = mine;
+      });
+      merge(d);
+    } else {
+      MERGED.forEach(function (k) {
+        if (!d[k] || typeof d[k] !== 'object') return;
+        var dst = st[k] = st[k] || {};
+        Object.keys(d[k]).forEach(function (x) { if (!has.call(dst, x)) dst[x] = d[k][x]; });
+      });
+      Object.keys(d).forEach(function (k) {
+        if (!has.call(st, k) && k !== 'relabel' && d[k] !== undefined) st[k] = d[k];
+      });
+    }
+    if (caiSig(st) === before) return false;
+    live = false; renderAdditions(); hydrate(); applyTheme(); live = true;
+    try { localStorage.setItem(LSKEY, JSON.stringify(st)); } catch (e) {}
+    loadedFrom = 'claude.ai';
+    return true;
+  }
+  function caiSnap(snap) {
+    var md = snap.metadata || {};
+    if (md.hasPendingWrites) return;                  // this page's own write, not confirmed yet
+    var d = snap.exists ? snap.data() : null;
+    if (d && caiSig(d) !== CAI.sig) caiAbsorb(d);     // our own write coming back is not news
+    if (md.fromCache) return;                         // an earlier visit's copy: never write on its word
+    var first = !CAI.read;
+    CAI.read = true; clearTimeout(CAI.timer);
+    CAI.sig = d ? caiSig(d) : null;
+    if (first && !CAI.dead) {
+      setPill(d ? 'disk' : '', d ? 'loaded from claude.ai' : 'claude.ai · nothing saved yet');
+      if (pill) pill.title = 'This page saves to the artifact’s store, flowviz/' + DOC + ', where the agent reads it';
+      console.log('[flowviz] ' + DOC + ' state loaded from ' + loadedFrom + (d ? ' and claude.ai' : ''));
+    }
+    // what only this browser holds goes up; starter data never does
+    if ((d || hasContent()) && caiSig(caiFit(st).data) !== CAI.sig) save();
+  }
+  function caiSave() {
+    if (CAI.dead) return;                             // the pill keeps the code
+    if (!CAI.ref || !CAI.read) { if (CAI.none) setPill('', 'browser only'); return; }   // goes up after the read
+    caiWrite();
+  }
+  function caiWrite() {
+    if (CAI.writing) { CAI.again = true; return CAI.writing; }
+    if (!CAI.ref || !CAI.read || CAI.dead) return Promise.resolve({ ok: false, code: 'no store' });
+    var fit = caiFit(st);
+    if (fit.over) {
+      setPill('err', 'claude.ai: too large');
+      if (pill) pill.title = 'This page’s state is ' + Math.round(fit.bytes / 1024) + ' KB even with the long outputs cut, ' +
+        'over the store’s 256 KB: it is kept in this browser. Copy captures for agent and paste it in the chat.';
+      return Promise.resolve({ ok: false, code: 'too large' });
+    }
+    var sig = caiSig(fit.data);
+    if (sig === CAI.sig) return Promise.resolve({ ok: true, same: true });
+    var w = Promise.resolve().then(function () { return CAI.ref.set(fit.data); }).then(function () {
+      CAI.sig = sig; CAI.retried = false;
+      var n = fit.left.length;
+      setPill('disk', 'saved to claude.ai ' + ptTime(fit.data.savedAt) + (n ? ' · ' + n + ' left out' : ''));
+      if (pill) pill.title = 'last saved ' + fit.data.savedAt + ' to flowviz/' + DOC + ' — stored as UTC, shown as Pacific' +
+        (n ? '. Left out of the store, kept in this browser: ' + fit.left.map(function (x) { return x.path; }).join(', ') : '');
+      return { ok: true };
+    }, function (e) {
+      var c = caiCode(e);
+      caiFail(e);
+      if (c === 'unavailable' && !CAI.retried) {     // the platform's advice: once more, after a short random wait
+        CAI.retried = true;
+        setTimeout(function () { caiWrite(); }, 300 + Math.random() * 1200);
+      }
+      return { ok: false, code: c };
+    }).then(function (res) {
+      CAI.writing = null;
+      if (CAI.again) { CAI.again = false; caiWrite(); }
+      return res;
+    });
+    CAI.writing = w;
+    return w;
+  }
+  // a write now, after the one in flight: what send to agent waits for
+  function caiFlush() {
+    return (CAI.writing || Promise.resolve()).then(function () { return caiWrite(); });
   }
 
   /* ── small helpers ─────────────────────────────────────────────────────── */
@@ -3721,9 +4003,72 @@ figure.fv-drawing{break-inside:avoid}
     }
     var txt = cleanCmd(textOf(src));
     if (!txt) return;
-    navigator.clipboard.writeText(txt).then(function () { flash(b); },
-      function () { flash(b, 'blocked'); });
+    copyText(txt, 'a command', function (how) { flash(b, how === 'panel' ? 'in the box' : undefined); });
   });
+
+  /* Where the clipboard says no. A page in a frame that was not given the clipboard (a
+     claude.ai artifact) still has navigator.clipboard, and it refuses. So in a frame a
+     selection copy goes first, while the click still counts; elsewhere the clipboard API
+     goes first, as it always has, and the selection copy only after it refuses. When both
+     refuse, the copy panel holds the text, selected, for ⌘C. done(how) is told which:
+     'clipboard', 'selection' or 'panel'. */
+  function framed() { try { return CLAUDE || window.self !== window.top; } catch (e) { return true; } }
+  function selectionCopy(txt) {
+    var ta = document.createElement('textarea'), prev = document.activeElement, ok = false;
+    ta.value = txt; ta.setAttribute('readonly', ''); ta.setAttribute('aria-hidden', 'true');
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;opacity:0';
+    document.body.appendChild(ta);
+    try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
+    ta.select();
+    try { ta.setSelectionRange(0, txt.length); } catch (e) {}
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    if (prev && prev !== document.body && prev.focus) { try { prev.focus({ preventScroll: true }); } catch (e) {} }
+    return !!ok;
+  }
+  function copyText(txt, title, done) {
+    var api = !!(navigator.clipboard && typeof navigator.clipboard.writeText === 'function');
+    if (framed() || !api) {
+      if (selectionCopy(txt)) { done('selection'); return; }
+      if (!api) { copyPanel(txt, title); done('panel'); return; }
+    }
+    var p;
+    try { p = navigator.clipboard.writeText(txt); } catch (e) { p = Promise.reject(e); }
+    p.then(function () { done('clipboard'); }, function () {
+      if (!framed() && selectionCopy(txt)) { done('selection'); return; }
+      copyPanel(txt, title); done('panel');
+    });
+  }
+  /* The copy panel: the whole text in a box, already selected, saying what to press. On
+     <body>, fixed, like the file panel; Esc or close shuts it. Never alert() or prompt(),
+     which a sandboxed frame may not show either. */
+  var copyP = null;
+  function copyPanel(txt, title) {
+    if (!copyP) {
+      copyP = document.createElement('div');
+      copyP.className = 'copyp'; copyP.id = 'flowCopyPanel';
+      copyP.setAttribute('role', 'dialog'); copyP.setAttribute('aria-label', 'Copy this by hand');
+      copyP.innerHTML = '<div class="hd"><span class="k"></span><button type="button" class="x">close</button></div>' +
+        '<p class="why">This page may not use the clipboard here. The text is selected: press ' +
+        '<kbd>⌘C</kbd> (<kbd>Ctrl+C</kbd>; on a phone, Copy), then paste it in the chat with the agent.</p>' +
+        '<textarea readonly spellcheck="false" aria-label="The text to copy"></textarea>';
+      document.body.appendChild(copyP);
+      $('.x', copyP).addEventListener('click', function () { copyP.hidden = true; });
+      $('textarea', copyP).addEventListener('copy', function () { toast('Copied. Paste it in the chat.'); });
+      // capture phase, so Esc shuts this and not a drawer or panel behind it
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && copyP && !copyP.hidden) { e.stopPropagation(); copyP.hidden = true; }
+      }, true);
+    }
+    $('.k', copyP).textContent = title || 'copy this';
+    var ta = $('textarea', copyP);
+    ta.value = txt;
+    copyP.hidden = false;
+    try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
+    ta.select();
+    try { ta.setSelectionRange(0, txt.length); } catch (e) {}
+    ta.scrollTop = 0;
+  }
 
   /* ── emits: a value one step prints, handed to a later step's command ──────
      Producer: <textarea data-cap="b1" data-emit="VER=VERSION ([0-9][0-9.]+)">.
@@ -4366,7 +4711,10 @@ figure.fv-drawing{break-inside:avoid}
     return out;
   }
   var ac = $('#flowAgentCopy');
-  if (ac) ac.addEventListener('click', function () {
+  if (ac) ac.addEventListener('click', function () { agentCopy(ac); });
+  /* the block, and what its label says it holds; built from state alone, so send to agent
+     can fall back to it on a page with no button for it (a drawing on claude.ai)          */
+  function agentBlock() {
     var out = { doc: DOC, flowviz: VER, at: new Date().toISOString(),
                 vars: st.vars, captures: {}, done: [] }, nim = 0;
     var labels = stepLabels();
@@ -4418,18 +4766,25 @@ figure.fv-drawing{break-inside:avoid}
     if (na) out.added = added;
     if (nt) out.todos = todos;
     var n = Object.keys(out.captures).length;
-    navigator.clipboard.writeText('```json\n' + JSON.stringify(out, null, 2) + '\n```')
-      .then(function () {
-        flash(ac, n + ' capture' + (n === 1 ? '' : 's') +
-          (nck ? ' · ' + nck + ' tick' + (nck === 1 ? '' : 's') : '') +
-          (nn ? ' · ' + nn + ' note' + (nn === 1 ? '' : 's') : '') +
-          (na ? ' · ' + na + ' added' : '') + (nt ? ' · ' + nt + ' to-do' + (nt === 1 ? '' : 's') : '') +
-          (nim ? ' · ' + nim + ' image' + (nim === 1 ? '' : 's') : '') + ' copied');
-      }, function () { flash(ac, 'clipboard blocked'); });
-  });
+    return { text: '```json\n' + JSON.stringify(out, null, 2) + '\n```',
+             said: n + ' capture' + (n === 1 ? '' : 's') +
+               (nck ? ' · ' + nck + ' tick' + (nck === 1 ? '' : 's') : '') +
+               (nn ? ' · ' + nn + ' note' + (nn === 1 ? '' : 's') : '') +
+               (na ? ' · ' + na + ' added' : '') + (nt ? ' · ' + nt + ' to-do' + (nt === 1 ? '' : 's') : '') +
+               (nim ? ' · ' + nim + ' image' + (nim === 1 ? '' : 's') : '') };
+  }
+  // the label says how it went: copied, copied by a selection (the clipboard API refused), or in the box
+  function agentCopy(b) {
+    var blk = agentBlock();
+    copyText(blk.text, 'captures for agent · paste in the chat', function (how) {
+      flash(b, how === 'panel' ? 'copy it from the box' : blk.said + ' copied' + (how === 'selection' ? ' by selection' : ''));
+    });
+  }
 
   var dl = $('#flowDownload');
   if (dl) dl.addEventListener('click', function () {
+    // a claude.ai artifact may not download: the state goes in the copy box (flowviz pull takes it)
+    if (CLAUDE) { copyPanel(JSON.stringify(st, null, 2), DOC + '.flow.json · paste in the chat'); return; }
     download(DOC + '.flow.json', JSON.stringify(st, null, 2), 'application/json');
   });
 
@@ -4567,6 +4922,9 @@ figure.fv-drawing{break-inside:avoid}
         return hs[+i] ? 'sha256     ' + hs[+i] : 'sha256     unavailable (insecure context)';
       });
       var name = DOC + '-evidence-' + now.replace(/[:.]/g, '').slice(0, 15) + 'Z.txt';
+      /* a claude.ai artifact may not download, and the click no longer counts once the hashes
+         are done: the record goes in the copy box, selected, for ⌘C */
+      if (CLAUDE) { copyPanel(text + '\n', name + ' · paste in the chat'); flash(ev, 'copy it from the box'); return; }
       download(name, text + '\n');
       flash(ev, 'evidence saved');
     });
@@ -5462,7 +5820,9 @@ figure.fv-drawing{break-inside:avoid}
               return upload(rec, p.blob).then(function (ok) {
                 if (ok) { delete rec.local; save(); paintImgs(id); idbDel(sha); }
                 toast(id + ' · image ' + liveImgs(r).length + (p.src ? ', compressed from ' + kb(p.src.bytes) + ' to ' + kb(rec.bytes) : '') +
-                      (ok ? '' : served ? ' · could not reach disk yet' : ' · kept in this browser until served'));
+                      (ok ? '' : served ? ' · could not reach disk yet' : CLAUDE
+                        ? ' · kept in this browser: claude.ai keeps its details, not the picture'
+                        : ' · kept in this browser until served'));
               });
             });
           });
@@ -5865,13 +6225,42 @@ figure.fv-drawing{break-inside:avoid}
      gets it the next time it waits. A serve older than 3.8.0 answers 405.    */
   var sendBtn = null;
   function sendButton() {
-    if (!pill || !served) return;
+    if (!pill || !(served || CLAUDE)) return;
     var sep = document.createElement('span'); sep.className = 'sep';
     sendBtn = document.createElement('button');
     sendBtn.id = 'flowSend'; sendBtn.textContent = 'send to agent';
-    sendBtn.title = 'Hand everything you have pasted, noted and added to the agent that is serving this page';
+    sendBtn.title = CLAUDE
+      ? 'Save everything you have entered to this artifact now; then tell the agent in the chat, which reads it from there'
+      : 'Hand everything you have pasted, noted and added to the agent that is serving this page';
     pill.appendChild(sep); pill.appendChild(sendBtn);
-    sendBtn.addEventListener('click', sendToAgent);
+    sendBtn.addEventListener('click', CLAUDE ? sendClaude : sendToAgent);
+  }
+  /* On claude.ai nothing is listening, so the button never says "sent": a press saves to the
+     artifact's store at once, and says the agent reads it when told. Where the store is not
+     there (not declared, signed out, refused), the press is a Copy captures for agent, the
+     one way back from that page, made while the click still counts.                      */
+  function sendClaude() {
+    var b = sendBtn;
+    if (!b || b.disabled) return;
+    if (!CAI.ref || !CAI.read || CAI.dead) {
+      agentCopy(b);
+      toast('This page cannot save to claude.ai here: paste the copied block in the chat.');
+      return;
+    }
+    b.disabled = true; b.classList.add('busy');
+    clearTimeout(timer); timer = null;         // this press is the save
+    st.savedAt = new Date().toISOString();
+    try { localStorage.setItem(LSKEY, JSON.stringify(st)); } catch (e) {}
+    caiFlush().then(function (res) {
+      b.disabled = false; b.classList.remove('busy');
+      if (res && res.ok) {
+        flash(b, 'saved: tell the agent');
+        toast('Saved to claude.ai. Tell the agent in the chat that you are done: it reads your answers from there.');
+      } else {
+        flash(b, 'not saved');
+        toast('Not saved to claude.ai (' + ((res && res.code) || 'error') + '). Copy captures for agent and paste it in the chat.');
+      }
+    });
   }
   function sendToAgent() {
     var b = sendBtn;
@@ -5968,6 +6357,7 @@ figure.fv-drawing{break-inside:avoid}
   live = true;          // from here on, a verdict changing means the human did it
   setPill(served ? 'disk' : '', served ? 'disk-backed' : 'local only');
   if (dl && served) dl.style.display = 'none';
+  caiStart();           // a claude.ai artifact: its store answers later, never in this first run
 
   /* ── audit: enforce the SPEC caps. open with ?audit=1 ──────────────────────
      Built on window `load`, not inline: draw.js runs after this script, mounts
@@ -6630,6 +7020,16 @@ figure.fv-drawing{break-inside:avoid}
     clearTimeout(toastT); toastT = setTimeout(function () { toastEl.classList.remove('on'); }, 1600);
   }
   function copyText(text, btn, label) {
+    /* on a FLOW_VIZ page, flow.js's copy: a frame that refuses the clipboard (a claude.ai
+       artifact) gets a selection copy, then the copy panel, never a dead button */
+    if (FV && FV.copyText) {
+      FV.copyText(text, label || 'copy this', function (how) {
+        if (how === 'panel') { toast('The clipboard said no: copy it from the box'); return; }
+        toast(label || 'Copied');
+        if (btn) FV.flash(btn, 'copied');
+      });
+      return;
+    }
     function done(ok) {
       if (!ok) {             // no clipboard API here: fall back to a selection copy
         try {

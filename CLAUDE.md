@@ -29,7 +29,8 @@ equivalent, may run the test block at the end and relay it word for word.
 | `template/drawing.src.html` | drawing skeleton | `flowviz new drawing` fills it |
 | `template/pr.src.html` | a PR helper's blocks: vitals, rows, one file's disclosure | `flowviz pr` cuts from it; the audit reads its words |
 | `bin/flowviz` | the one entry point; bare = cheat sheet, with paths computed from where it lives | pure passthroughs |
-| `bin/flowviz-*.py` | new, build, audit, serve, captures, fold, results, relabel, shot, pr, archive, wait | stdlib Python 3 only; `shot` and `audit --browser` drive the Chrome on this Mac |
+| `bin/flowviz-*.py` | new, build, audit, serve, captures, fold, results, relabel, shot, pr, archive, wait, pull | stdlib Python 3 only; `shot` and `audit --browser` drive the Chrome on this Mac |
+| `test/` | `claude-store.cjs` and its page, `store.src.html`: the three homes of the state, end to end in Chrome | node + the puppeteer a global mermaid-cli carries; never shipped in a deliverable |
 | `PLAN.src.html` → `PLAN.html` | the toolkit's own plan, written to the standard | must audit clean |
 | `examples/` | reference deliverables: checkout (drawing), deploy (Results), pr (a PR helper, with its `pr/` inputs and `checkout/`) | rebuilt and audited with every change |
 
@@ -70,11 +71,13 @@ drawing without a template change, and a fix to any asset reaches everything on 
 window.FLOWVIZ = {
   doc, version, kind,          // from window.FLOW
   state,                       // the live state object, schema 6 (SPEC §6). Mutate, then save().
-  save(),                      // debounced 700 ms: localStorage always, PUT to the sidecar when served
-  onHydrate(fn),               // fn() after a sidecar load merged newer state into `state`
+  save(),                      // debounced 700 ms: localStorage always, then PUT to the sidecar when
+                               //   served, or set() on the claude.ai store's flowviz/<doc>
+  onHydrate(fn),               // fn() after a sidecar or store load merged newer state into `state`
   auditHooks: [],              // push fn(add); add(label, actual, capText, ok) adds a ?audit=1 row
   ptTime(iso, withSeconds),    // "14:05 PDT"
-  flash(button, text)          // brief label swap on a button
+  flash(button, text),         // brief label swap on a button
+  copyText(text, title, done)  // clipboard, selection copy, else the copy panel; done('clipboard'|'selection'|'panel')
 };
 ```
 
@@ -90,8 +93,20 @@ window.FLOWVIZ = {
 - **Copy captures for agent** and **Save evidence** include `state.notes` and every ticked checkbox. The
   copy carries them as `checks: {"<ck id>": true}`, true values only, the key left out when none is ticked,
   read from `state.checks` so a tick made on an older build still travels. On a page nobody serves (a
-  claude.ai artifact, a file opened from Finder) that block is the only way an answer reaches the agent: a
-  new kind of input the human sets must join it, or it is lost there.
+  claude.ai artifact with no store, a file opened from Finder) that block is the only way an answer reaches
+  the agent: a new kind of input the human sets must join it, or it is lost there.
+- **Three homes for the state, decided once at the top of `flow.js`.** `CLAUDE` (`window.claude.use` exists)
+  means a claude.ai artifact: `served` is false, no `_flow/` call is ever made, and `caiStart()` keeps the
+  state in the store's `flowviz/<doc>` once `claude.use("db")` answers. `served` means http(s) and not claude.ai;
+  a failed sidecar load whose answer does not name `flowviz-serve` in `Server` calls `noDisk()`, which makes
+  `served` false for the visit (`browser only`). Everything that touches `_flow/` checks `served`, so a new
+  `_flow/` call must too. The store's rules (one write in flight, only on change, never before a read with
+  `fromCache` false, 240 KiB with `cut` marks) live in `caiFit()`, `caiSnap()` and `caiWrite()`; the merge
+  rule exists twice, `caiAbsorb()` here and `merge()` in `bin/flowviz-pull.py`, with the `cut` rule in both.
+  Change them together. `test/claude-store.cjs` drives all three homes framed like an artifact.
+- **Every text copy goes through `copyText()`** (and `draw.js` through `FV.copyText`): a new copy button that
+  calls `navigator.clipboard` itself is a dead button in a claude.ai artifact. (Copy image keeps its own
+  fallback, a saved file, which an artifact may refuse.)
 - `flow.js` owns every `.copy` button (a document-level handler). `draw.js` never uses the `.copy` class
   for its own buttons; it uses `.fv-btn`. Code inside a drawing's depth uses the core components:
   `div.cmd` for something to run, `div.cmd.fig` for something to read.
@@ -242,6 +257,7 @@ bin/flowviz new report "The toolkit scaffolds a detail" --dir /tmp/fvd --detail 
 bin/flowviz build /tmp/fvd/FVD.src.html; bin/flowviz audit /tmp/fvd/FVD.html   # unfilled slots only, no OVER
 bin/flowviz pr fill examples/pr/PR-418.src.html && bin/flowviz build examples/pr/PR-418.src.html
 bin/flowviz audit --browser examples/pr/PR-418.html                              # clean; the source must not change
+node test/claude-store.cjs                                                         # all passed: claude.ai, browser only, served, pull
 ```
 
 Every drawing's audit tries both gestures. To check that the check still bites, break a copy of a built

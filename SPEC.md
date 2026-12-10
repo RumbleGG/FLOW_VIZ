@@ -682,11 +682,43 @@ captures on every load; `relabel` is present only once `flowviz relabel` has mov
 | `localStorage` | always, debounced 700 ms | — |
 | Sidecar on disk | served over localhost: `PUT <page dir>/_flow/state/<doc>` | green, `saved 21:14 PDT` |
 | Manual export | opened via `file://` | amber `local only` + a state button |
+| Browser only | served by something that is not `flowviz serve` (its sidecar load failed): no `_flow/` call after that | amber `browser only` + a state button, no send to agent |
+| claude.ai store | a claude.ai artifact (`window.claude.use` exists) declaring `{db:{}, user:{}}`: the doc `flowviz/<doc>`; never `_flow/` | amber `claude.ai …`, then green `loaded from claude.ai` or amber `claude.ai · nothing saved yet`, then green `saved to claude.ai 21:14 PDT` (`· 1 left out`); red `claude.ai: <code>`; amber `browser only` when the store answers null or not in 10 s |
 | Send to agent | served, the human presses **send to agent**: `POST <page dir>/_flow/send/<doc>` | green, `sent 21:14 PDT` |
 
 On load both are read; the newer `savedAt` wins, then both are brought level. The merge is a union at
 key level, so a sparse sidecar never deletes something held locally. The server copies the previous
 sidecar to `.flowviz/state-backup/<doc>.<ts>.json` the first time each doc is overwritten in a run.
+`flowviz serve` names itself in its `Server` header, so its 404 for a sidecar not written yet is an ordinary
+first load; any other failed load (another static server, a host with nothing behind `_flow/`) puts the
+page in **browser only** for the rest of the visit, said once in the pill, instead of an error on every
+save. A `PUT` answered `405` or `501` by a server that is not `flowviz serve` does the same.
+
+**claude.ai** (since 3.10.0). A page published as a claude.ai artifact is fetched over https, and nothing
+there answers `_flow/`. When `window.claude.use` exists the page makes no `_flow/` call at all; once
+`claude.use("db")` answers (later, never in the first run) it keeps its state in the artifact's store, in one
+document, `flowviz/<doc>`, in the sidecar's shape. It reads it once the store answers for real (`fromCache`
+false), merges it with what this browser holds by the rule above (and, where this browser is the newer,
+still takes in keys only the store holds, which another device wrote), then writes on every save: debounced
+as the sidecar is, one write in flight, and only when what it would write changed (compared key-sorted,
+`savedAt` left out). It never writes before that read, nor starter data: an empty page writes nothing. A
+later snapshot another device wrote is merged the same way, live. A document holds 256 KiB at most: the
+page writes up to 240 KiB. Pixels never go in (a `data:` URI in an image record leaves, the record stays);
+then, only when over, superseded runs' output, then the longest outputs, cut to their first and last 2000
+characters. A capture that lost anything carries `cut: {at, chars?, runs?, images?}`, `at` being the
+capture's own, so a cut copy never replaces the whole one a browser holds from the same moment, wherever it
+travels; the document's `leftOut` lists them, and the pill counts them. The whole stays in the browser that
+took it. A refused write shows its code (`claude.ai: invalid_argument` when this viewer may not write;
+`revoked`, `not_granted` and the like stop writing for the visit; `unavailable` is tried once more). With no
+store (`use("db")` null, or no answer in 10 s) the page is what it is from Finder: `browser only`, and Copy
+captures for agent is the way back. The agent reads the document with `db_get` (path `flowviz/<doc>`) and
+lands it beside the page with **`flowviz pull <page>.html <file>`**, which merges it into `<doc>.flow.json`
+by the same rule (backing the old one up), refuses a doc id that is not the page's or state older than the
+last `flowviz relabel`, takes db_get's whole answer, a bare state object or a pasted copy block, and prints
+what the store left out. From there `flowviz captures` and every reader of the sidecar work unchanged. On
+claude.ai **send to agent** saves to the store at once and says `saved: tell the agent` (nothing there
+listens; the human tells the agent in the chat); with no store it copies the block instead. **Save
+evidence** and the **state** button open the copy panel instead of a download.
 
 **Send to agent** hands the page back. Only a served page shows it, in the pill. The POST carries the state and
 is saved exactly as a PUT (the same `409`, the same carried-over keys); then serve writes `<doc>.send.json`
@@ -704,6 +736,14 @@ the state, so what was entered on an older build of the page still travels: `doc
 ticked done), then, each only when it holds something, `checks` (every ticked checkbox, a choice's too, as
 `{"<ck id>": true}`: never a `false`; since 3.9.1), `notes`, `emits`, `added` and `todos`. The button's label
 says what it copied: `0 captures · 12 ticks copied`.
+
+**Where the clipboard says no** (since 3.10.0), as in a frame that was not given it, a claude.ai artifact
+among them, every copy in `flow.js` (this one, every command's **copy**, a drawing's copies) falls back. In a
+frame a selection copy (a hidden textarea and `execCommand('copy')`) goes first, inside the click; elsewhere
+the clipboard API goes first, as before, and the selection copy only after it refuses. When both refuse, the
+**copy panel** (`#flowCopyPanel`, on `<body>`, never printed) opens with the whole text in a box, already
+selected, saying to press ⌘C (Ctrl+C) and paste it in the chat; Esc or close shuts it. The label says which
+happened: `… copied`, `… copied by selection`, or `copy it from the box`. Never `alert()` or `prompt()`.
 
 Every input is keyed by a **stable id** — the doc id, row and step ids, drawing ids, box, edge and step
 ids — so an agent may regenerate the HTML freely and the human's input re-attaches. Ids are part of the
@@ -728,7 +768,7 @@ server answers `409` to a tab still carrying the old ids instead of letting it w
 | Bump | Means |
 |---|---|
 | patch | CSS, wording, bug fix |
-| minor | new component, caps unchanged (0.6.0 added drawings; 2.1.0 added Copy HTML; emits arrived in 3.0.0 beside a major change; 3.1.0 added steps and to-dos the human writes into the page; 3.2.0 added images and verdicts set by hand; 3.3.0 put playbooks in run order; 3.4.0 added figures the author shows, with their own caps, and `flowviz shot`; 3.5.0 added the detail slot with its own cap tier, a box's `status`, and PR helpers with `flowviz pr`; 3.6.0 gave every drawing one outlined, illustrated look; 3.9.0 added choices: checkboxes in a group, labelled done or not; 3.7.0 closed the drawer on a second click and scaffolded reports lean, with no playbook unless asked; 3.8.0 added the pill's **file** panel, `flowviz archive`, ⌘↩ to finish a step and open the next, **send to agent** with `flowviz wait`, and **Copy image** on every drawing) |
+| minor | new component, caps unchanged (0.6.0 added drawings; 2.1.0 added Copy HTML; emits arrived in 3.0.0 beside a major change; 3.1.0 added steps and to-dos the human writes into the page; 3.2.0 added images and verdicts set by hand; 3.3.0 put playbooks in run order; 3.4.0 added figures the author shows, with their own caps, and `flowviz shot`; 3.5.0 added the detail slot with its own cap tier, a box's `status`, and PR helpers with `flowviz pr`; 3.6.0 gave every drawing one outlined, illustrated look; 3.9.0 added choices: checkboxes in a group, labelled done or not; 3.7.0 closed the drawer on a second click and scaffolded reports lean, with no playbook unless asked; 3.8.0 added the pill's **file** panel, `flowviz archive`, ⌘↩ to finish a step and open the next, **send to agent** with `flowviz wait`, and **Copy image** on every drawing; 3.10.0 kept a claude.ai artifact's state in its own store, with `flowviz pull`, and gave every copy a fallback and the copy panel) |
 | major | a cap changes, or the card or spine shape changes, or the audit starts failing reports it passed (1.0.0 labelled every row; 2.0.0 made flows optional; 3.0.0 named rows and steps by letter and number) |
 
 Two things roll back independently: **the standard** (`git -C ~/Projects/FLOW_VIZ checkout v<ver>`, then
