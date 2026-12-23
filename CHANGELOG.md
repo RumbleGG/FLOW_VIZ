@@ -3,6 +3,20 @@
 Semver for the standard. A cap change, or a change to the card's shape, is a **major** bump. Every
 deliverable's footer names the version that built it.
 
+## 3.11.1 — 2026-12-22 · an agent reads less to make the same report
+
+**Why.** An agent paid about 29k tokens in reading for one report, and part of it bought nothing: the brief and the
+cheat sheet say the same things and it was told to read both; the pull request recipe was read by every agent and
+used by few; the audit listed about 60 to 110 passing rows on every rebuild. The human approved three cuts.
+
+- **The brief or the cheat sheet, not both.** `AGENTS.md` and bare `flowviz` each say so.
+- **The pull request recipe is `PR.md`**, moved out of `AGENTS.md` word for word and printed by bare `flowviz pr`,
+  above the commands that save the inputs.
+- **`flowviz audit` prints OVER, FAIL, the notes and the result**, and counts what passed. `--all` prints every row as
+  before; `--json` is unchanged, and so are the checks and the exit code.
+
+No cap, check or page changed: a report built with 3.11.0 looks and audits the same.
+
 ## 3.11.0 — 2026-12-22 · a click explains the box and never hides it; a box can say what it is
 
 **Why.** On 39 real reports the drawer covered the very box that was clicked in 63 of 294 clicks at 1440 px, and in

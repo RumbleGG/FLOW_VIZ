@@ -1428,7 +1428,8 @@ def main():
     ap = argparse.ArgumentParser(prog='flowviz audit', description=__doc__.split('\n')[0])
     ap.add_argument('file', help='the built .html (a .src.html works for the static checks)')
     ap.add_argument('--browser', action='store_true', help='also measure the layout caps in headless Chrome')
-    ap.add_argument('--json', action='store_true', help='machine-readable output')
+    ap.add_argument('--all', action='store_true', help='print every row, the ones that pass included')
+    ap.add_argument('--json', action='store_true', help='machine-readable output: every row')
     o = ap.parse_args()
     if not os.path.exists(o.file):
         print('flowviz audit: no such file: %s' % o.file, file=sys.stderr)
@@ -1464,8 +1465,10 @@ def main():
                          indent=2, ensure_ascii=False))
         sys.exit(code)
     print('flowviz audit  %s  (%s · standard %s)' % (o.file, kind, version))
+    # what passes is counted, never listed: an agent reads this on every rebuild
+    shown = a.rows if o.all else [r for r in a.rows if r[4] not in ('ok', '--')]
     section = None
-    for sec, label, actual, capt, status in a.rows:
+    for sec, label, actual, capt, status in shown:
         if sec != section:
             print('\n' + sec)
             section = sec
@@ -1480,7 +1483,9 @@ def main():
     over = sum(1 for r in a.rows if r[4] == 'OVER')
     fail = sum(1 for r in a.rows if r[4] == 'FAIL')
     todo = sum(1 for r in a.rows if r[4] == '--')
+    passed = sum(1 for r in a.rows if r[4] == 'ok')
     print('\nresult: %s' % ('clean' if not code else '%d over, %d failing check%s' % (over, fail, '' if fail == 1 else 's'))
+          + ' · %d passed' % passed + ('' if o.all else ' (--all lists them)')
           + (' · %d unmeasured (run with --browser)' % todo if todo else '')
           + (' → exit 1' if code else ''))
     sys.exit(code)

@@ -52,6 +52,7 @@ report* (or *drawing*).
 
 ```
 AGENTS.md       the only file an agent in another folder needs
+PR.md           its pull request part, printed by flowviz pr when one is asked for
 SPEC.md         the standard: caps, motion grammar, schemas, versioning
 CLAUDE.md       for agents changing the toolkit itself
 VERSION         stamped into every deliverable's footer

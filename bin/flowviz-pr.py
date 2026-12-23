@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """flowviz pr — a report that explains one pull request to its reviewer (SPEC §1.8).
 
-    flowviz pr                                    the inputs to save first, and the commands that save them
+    flowviz pr                                    the guide (PR.md), then the commands that save the inputs
     flowviz pr new "<claim with a verb>" --dir DIR --pr DIR/pr/pr.json --diff DIR/pr/pr.diff --checkout PATH
                    [--name NAME] [--boxes 5] [--detail 12]
     flowviz pr fill <NAME>.src.html [--repin]
@@ -40,6 +40,7 @@ import sys
 BIN = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(BIN)
 TEMPLATE = os.path.join(ROOT, 'template')
+GUIDE = os.path.join(ROOT, 'PR.md')
 F = os.path.join(BIN, 'flowviz').replace(os.path.expanduser('~'), '~', 1)
 
 INPUTS = '''Save the inputs first, read-only, into <dir>/pr/ (the PR is <url>, number <n>, in <owner>/<repo>):
@@ -694,14 +695,14 @@ def new(a):
     if len(title) > 70:
         print('  note: the title is %d characters; the cap is 70.' % len(title))
     short = src.replace(os.path.expanduser('~'), '~', 1)
-    print('next: write every slot and every PATH marker (AGENTS.md, "Explaining a pull request"), then')
+    print('next: write every slot and every PATH marker (the guide: %s pr), then' % F)
     print('  %s pr fill %s && %s build %s' % (F, short, F, short))
 
 
 def main():
     argv = sys.argv[1:]
     if not argv or argv[0] in ('-h', '--help', 'help'):
-        print('\n'.join(__doc__.split('\n')[:6]) + '\n\n' + INPUTS, end='')
+        print('\n'.join(__doc__.split('\n')[:6]) + '\n\n' + open(GUIDE, encoding='utf-8').read() + '\n---\n\n' + INPUTS, end='')
         return
     ap = argparse.ArgumentParser(prog='flowviz pr', description=__doc__.split('\n')[0])
     sub = ap.add_subparsers(dest='cmd', required=True)

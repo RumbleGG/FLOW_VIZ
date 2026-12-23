@@ -17,7 +17,8 @@ def version():
 
 
 SHEET = r'''FLOW_VIZ {v} — reports and drawings an agent hands back to one human
-  entry doc {R}/AGENTS.md (read only that) · the standard SPEC.md
+  This is {R}/AGENTS.md in short: read that file or this sheet, never both. Writing a deliverable
+  needs that file; the sheet is a reminder for one who knows it. The standard: SPEC.md
 
   F={R}/bin/flowviz
 
@@ -34,7 +35,8 @@ SHEET = r'''FLOW_VIZ {v} — reports and drawings an agent hands back to one hum
        A picture they should see goes in the row or step it belongs to, never on the card or spine:
        <figure class="shot"><img src="shots/ready.png"><figcaption>one sentence</figcaption></figure>
     3  $F build <dir>/<NAME>.src.html          inlines css, js, icons and every figure: one file
-    4  $F audit --browser <dir>/<NAME>.html     fix every OVER and FAIL; split, never raise a cap
+    4  $F audit --browser <dir>/<NAME>.html     prints what is wrong, the notes and the result (--all: every
+                                                row); fix every OVER and FAIL; split, never raise a cap
     5  parse-check every command yourself: bash -n · python3 -m py_compile · Parser::ParseFile;
        SQL has no parse check here: run it read-only against the real database before handover
     6  $F serve <dir> --open                    hand over served; from Finder nothing reaches disk
@@ -58,7 +60,8 @@ SHEET = r'''FLOW_VIZ {v} — reports and drawings an agent hands back to one hum
            one more drawing under the spine, one box per class: boxes <=20, flows <=2 of <=20 steps;
            "status": "new"|"changed"|"removed" tags a box. Still <=3 screens: two-line title, short verdict
 
-  PR       one pull request, explained to its reviewer, read-only. $F pr prints the inputs to save first
+  PR       one pull request, explained to its reviewer, read-only. $F pr prints the guide and the inputs
+                                                to save: read it first
     1  $F pr new "<claim>" --dir <dir> --pr <dir>/pr/pr.json --diff <dir>/pr/pr.diff --checkout <head checkout>
     2  write the spine, the detail (status on each changed class), the hops, the shared changes, each file's
        one sentence; code by marker: <!-- pr:lines PATH A-B -->  <!-- pr:hunk PATH N -->  <!-- pr:diff PATH -->

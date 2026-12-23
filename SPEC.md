@@ -2,7 +2,8 @@
 
 **Version 3.7.0** · normative. Where this document and a deliverable disagree, the deliverable is wrong.
 
-Producing something? `AGENTS.md` is the self-contained short road and is enough on its own. Read this
+Producing something? `AGENTS.md` is the self-contained short road and is enough on its own (for a PR helper,
+`flowviz pr` prints the rest). Read this
 file when you need the reasoning, the full schemas, or you are changing the standard.
 
 FLOW_VIZ has **two deliverables and one toolkit**:
@@ -805,7 +806,8 @@ F=~/Projects/FLOW_VIZ/bin/flowviz
 $F new report  "The 500 is partial trust" --dir ~/work/sto --steps 4   # 2 rows: context + playbook
 $F new drawing "Checkout confirms in 300 ms" --dir ~/work/shop --boxes 8
 $F build ~/work/sto/STO.src.html        # inline css + js + icons, stamp, snapshot
-$F audit ~/work/sto/STO.html            # every static cap + author checks; exit 1 on any OVER/FAIL
+$F audit ~/work/sto/STO.html            # every static cap + author checks; exit 1 on any OVER/FAIL.
+                                        # prints those, the notes and the result; --all prints every row
 $F audit --browser ~/work/sto/STO.html  # also the layout caps, via headless Chrome
 $F serve ~/work/sto --open              # so what the human types reaches disk
 $F wait ~/work/sto/STO.html             # in the background: exits with the captures when they press send to agent
@@ -815,7 +817,7 @@ $F results ~/work/sto/STO.src.html      # once it has run: start the Results sec
 $F relabel ~/work/sto/STO.src.html      # an older report onto a, b, c and b1, b2, state included
 $F shot https://grafana.example.test/d/x --out ~/work/sto/shots/latency.png   # a figure's picture, by headless Chrome
 $F new report "Refunds reuse the payment path" --dir ~/work/pr --detail 14     # a report with the detail slot
-$F pr                                  # the inputs a PR helper needs, and the commands that save them
+$F pr                                  # the PR helper's guide (PR.md), and the commands that save its inputs
 $F pr new "<claim>" --dir ~/work/pr --pr ~/work/pr/pr/pr.json --diff ~/work/pr/pr/pr.diff --checkout ~/src/shop-418
 $F pr fill ~/work/pr/PR-418.src.html   # every marker from the saved inputs; --repin when the PR moved
 ```

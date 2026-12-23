@@ -19,7 +19,8 @@ equivalent, may run the test block at the end and relay it word for word.
 | Path | Owns | Notes |
 |---|---|---|
 | `SPEC.md` | the standard: caps, vocabulary, schemas | a cap change is a **major** version bump |
-| `AGENTS.md` | the entry doc for agents working elsewhere | self-contained; budget its length |
+| `AGENTS.md` | the entry doc for agents working elsewhere | self-contained; budget its length: every agent pays for all of it |
+| `PR.md` | the guide for a PR helper | printed by bare `flowviz pr`, so only an agent explaining a pull request pays for it |
 | `template/flow.css` | core tokens + every report component | journal light / traditional dark |
 | `template/flow.js` | core runtime: state, sidecar sync, pill, theme, copy, print, `?audit=1`, report components | exposes `window.FLOWVIZ` |
 | `template/draw.css` | the drawing component + the drawing-page neutrals | uses core token names |
@@ -251,6 +252,10 @@ instance variable `--flow`, set on the figure — never `--acc`, which is the pa
 - **The unfilled-slot check compares against the templates.** Change a template's placeholder words and
   the audit follows automatically; keep every placeholder inside every cap, or a fresh scaffold fails on
   more than "unfilled slots".
+- **What an agent reads is budgeted like what a human reads.** `AGENTS.md` and the cheat sheet say the same things, so
+  each tells the agent not to read the other; a recipe few deliverables need goes in a file its command prints
+  (`PR.md`); the audit lists only OVER, FAIL and notes, and counts the rest (`--all` lists every row, `--json` always
+  carries them all). A new audit row costs nothing while it passes; a new paragraph in `AGENTS.md` costs every run.
 - **No network, no install.** Stdlib Python, no CDN, no web fonts, icons inline.
 - **A cap change is a major version bump**, recorded in `CHANGELOG.md` with its reason.
 
