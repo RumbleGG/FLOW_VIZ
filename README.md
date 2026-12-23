@@ -60,7 +60,7 @@ CHANGELOG.md    why each version changed
 PLAN.src.html   the toolkit's plan, as a report  →  PLAN.html
 bin/            flowviz (cheat sheet + dispatcher), new, build, audit, serve, captures, fold, results, relabel, shot, pr
 shots/          the two pictures PLAN.html shows, taken with flowviz shot
-template/       flow.css flow.js (core, reports) · draw.css draw.js icons.svg (drawings) · scaffolds, pr.src.html
+template/       flow.css flow.js (core, reports) · draw.css draw.js icons.svg (drawings) · chat.css chat.js (the chat, live updates) · scaffolds, pr.src.html
 examples/       checkout/: the approved drawing, with flows · deploy/: a report closed with Results ·
                 pr/: a PR helper, with the inputs it was filled from and the head's checkout
 mockups/        approved mockups, kept for reference: the drawing look (checkout-system.html), and

@@ -107,6 +107,8 @@
     <tbody>
       <tr><td><code>GET /</code></td><td>indexes every report and drawing under the folder, with capture and note counts</td></tr>
       <tr><td><code>PUT …/_flow/state/&lt;doc&gt;</code></td><td>atomic write of <code>&lt;doc&gt;.flow.json</code> beside the page that saved it</td></tr>
+      <tr><td><code>POST …/_flow/chat/&lt;doc&gt;</code></td><td>one message to the listening agent, added to <code>&lt;doc&gt;.chat.jsonl</code></td></tr>
+      <tr><td><code>GET …/_flow/live/&lt;doc&gt;</code></td><td>new messages, what the agent is doing, and the build on disk</td></tr>
       <tr><td>first overwrite per run</td><td>copies the old sidecar to <code>.flowviz/state-backup/</code></td></tr>
     </tbody>
   </table>
@@ -184,6 +186,7 @@ into <code>~/Archive</code>. <code>flowviz results</code> starts it from the sid
   VERSION      0.6.0, stamped into every footer
   bin/         flowviz (cheat sheet) · new · build · audit · serve · captures
   template/    flow.css flow.js (core, reports) · draw.css draw.js icons.svg (drawings)
+               chat.css chat.js (the chat, live updates)
                report.src.html · drawing.src.html (the scaffolds)
   examples/    checkout/ : the approved drawing, rebuilt by the toolkit
   PLAN.html    this file</code></pre></div>

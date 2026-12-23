@@ -418,7 +418,16 @@
     (spec.zones || []).forEach(function (z) { n += words(z.label); });
     return n;
   }
-  window.FVDRAW = { grid: G, layout: layout, crossings: crossings, throughBoxes: throughBoxes, restWords: restWords };
+  /* the last six are the chat's (chat.js): what is open, how to go to an element, and what to put back
+     after the page updated itself. An element's key is its note key: <drawing>/[<segment>/]node:<id> */
+  window.FVDRAW = { grid: G, layout: layout, crossings: crossings, throughBoxes: throughBoxes, restWords: restWords,
+    current: function () { return DR && DR.owner && DR.what ? DR.owner.about(DR.what) : null; },
+    close: function () { closeDrawer(); },
+    redock: function () { if (DR && DR.owner) dock(); },
+    playing: function () { return INST.some(function (d) { return d.playing(); }); },
+    show: function (key, how) { return INST.some(function (d) { return d.show(key, how); }); },
+    keep: function () { return INST.map(function (d) { return d.keep(); }); },
+    back: function (k) { (k || []).forEach(function (x) { INST.forEach(function (d) { if (d.id === x.id) d.back(x); }); }); } };
 
   /* ── page singletons: the panel and the toast ──────────────────────────── */
   var DR = null, HTMLEL = document.documentElement;
@@ -465,14 +474,17 @@
      it. Its width does not follow its content, so going from box to box moves nothing.
      In a page that is not ours (an embed) it only overlays: the host's layout is its own. */
   var DOCK_AT = 1240, NARROWEST = 400, WIDEST = 980;
+  /* the chat, while open at the side, is room this panel does not have: it docks beside it, or at the foot */
+  function chatW() { return (window.FVCHAT && window.FVCHAT.width && window.FVCHAT.width()) || 0; }
+  function freeW() { return window.innerWidth - chatW(); }
   function panelUi() { var p = uiAll().panel; return p && typeof p === 'object' ? p : {}; }
   function size(w, wide) { uiAll().panel = { w: w, wide: wide }; dock(); }      // replaced, never deleted: a merge is a union
   function panelW() {
-    var u = panelUi(), vw = window.innerWidth, own = u.w > 0 || u.wide;
+    var u = panelUi(), vw = freeW(), own = u.w > 0 || u.wide;
     return Math.round(Math.max(NARROWEST, Math.min(u.w > 0 ? u.w : vw * (u.wide ? 0.56 : 0.34), own ? Math.min(WIDEST, vw - 460) : 560)));
   }
   function dock(fig, g, flip) {
-    var D = DR, o = D.owner, vw = window.innerWidth, vh = window.innerHeight, side = D.side || (vw >= DOCK_AT ? 'right' : 'bottom'), B = document.body;
+    var D = DR, o = D.owner, vw = freeW(), vh = window.innerHeight, side = D.side || (vw >= DOCK_AT ? 'right' : 'bottom'), B = document.body;
     fig = fig || (o && o.fig); g = g || (o && o.mark && o.mark());
     if (!fig) return;
     var r0 = fig.getBoundingClientRect(), b0 = g && g.getBoundingClientRect();
@@ -481,7 +493,7 @@
     if (window.FLOW) {
       B.style.maxWidth = B.style.paddingBottom = ''; HTMLEL.style.removeProperty('--fv-dock'); HTMLEL.classList.remove('fv-docked');
       if (side === 'right') {
-        var room = HTMLEL.clientWidth - panelW();
+        var room = HTMLEL.clientWidth - chatW() - panelW();
         if (B.getBoundingClientRect().right > room) B.style.maxWidth = room + 'px';
         HTMLEL.style.setProperty('--fv-dock', panelW() + 'px'); HTMLEL.classList.add('fv-docked');
       } else B.style.paddingBottom = (D.el.offsetHeight + 40) + 'px';
@@ -512,7 +524,7 @@
     k.addEventListener('pointerdown', function (ev) {
       if (ev.button) return;
       ev.preventDefault(); k.setPointerCapture(ev.pointerId); DR.el.classList.add('sizing');
-      function mv(e) { size(Math.max(NARROWEST, Math.min(WIDEST, window.innerWidth - e.clientX)), false); }
+      function mv(e) { size(Math.max(NARROWEST, Math.min(WIDEST, freeW() - e.clientX)), false); }
       function up() { k.removeEventListener('pointermove', mv); k.removeEventListener('pointerup', up); k.removeEventListener('pointercancel', up); DR.el.classList.remove('sizing'); save(); }
       k.addEventListener('pointermove', mv); k.addEventListener('pointerup', up); k.addEventListener('pointercancel', up);
     });
@@ -1738,6 +1750,7 @@
       D.body.scrollTop = 0;
       D.owner = self; D.what = { type: type, id: id };
       if (fresh) D.home = window.scrollY;
+      if (window.FVCHAT && window.FVCHAT.giveWay) window.FVCHAT.giveWay();     // too narrow for both: the chat steps aside
       if (S.view === 'map') dock(fig, self.mark(), fresh && !still() && !S.trying); else dock(fig, null, false);
     }
     function select(type, id) {
@@ -2384,6 +2397,62 @@
       return w.type === 'node' ? (S.nref[w.id] || {}).g : w.type === 'edge' ? (S.eref[w.id] || {}).hit : null;
     };
     self.view = function () { return S.view; };
+    /* the chat's side: an element by its key, in the words the human sees */
+    self.playing = function () { return !!S.playing; };
+    self.about = function (w) {
+      var n = w.type === 'node' ? S.nodes[w.id] : null, e = w.type === 'edge' ? S.edges[w.id] : null;
+      var t = !n && !e ? flow().steps[w.id] : null, nm = function (id) { return (S.nodes[id] || {}).label || id; };
+      return { key: noteKey(w.type + ':' + (t ? t.id || w.id : w.id)),
+               label: n ? n.label || n.id : e ? nm(e.from) + ' → ' + nm(e.to) : 'step ' + (w.id + 1) + (t && t.msg ? ', ' + t.msg : '') };
+    };
+    function find(key) {
+      var m = /^(.*\/)?(node|edge|step):(.+)$/.exec(key || '');
+      if (!m || (m[1] || '').indexOf(ID + '/') !== 0) return null;
+      var seg = m[1].slice(ID.length + 1).replace(/\/$/, '') || null, id = m[3];
+      if (seg && !(ROOT.segments || {})[seg]) return null;
+      var sp = seg ? ROOT.segments[seg] : ROOT, fl = null;
+      if (m[2] === 'step') {
+        (sp.flows || []).some(function (x, i) { return (x.steps || []).some(function (y, j) { if (y.id === id) { fl = [i, j]; return true; } return false; }); });
+        return fl && { type: 'step', seg: seg, flow: fl[0], id: fl[1] };
+      }
+      return ((m[2] === 'node' ? sp.nodes : sp.edges) || []).some(function (x) { return x.id === id; }) ? { type: m[2], seg: seg, id: id } : null;
+    }
+    function enter(seg) {                             // at once: no zoom, nobody clicked
+      if ((S.seg || null) === seg) return;
+      if (DR && DR.owner === self) closeDrawer();
+      rest(); S.spec = seg ? ROOT.segments[seg] : ROOT; S.seg = seg; S.step = -1;
+      ['nodes', 'edges', 'flows'].forEach(function (k) { S.spec[k] = S.spec[k] || []; });
+      S.flow = seg ? 0 : Math.min(Math.max(0, +ui().flow || 0), Math.max(0, ROOT.flows.length - 1));
+      renderAll();
+    }
+    /* how: 'open' goes there and opens it; 'glow' only marks it, where it is on the canvas now */
+    self.show = function (key, how) {
+      var w = find(key);
+      if (!w) return false;
+      if (how === 'glow') {
+        if ((S.seg || null) !== w.seg) return true;
+        var g = w.type === 'node' ? (S.nref[w.id] || {}).g : w.type === 'edge' ? (S.eref[w.id] || {}).set : null;
+        if (g) { g.classList.add('upd'); setTimeout(function () { g.classList.remove('upd'); }, 6000); }
+        return true;
+      }
+      for (var p = fig.parentElement; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
+      if (S.view !== 'map') setView('map', true);
+      enter(w.seg);
+      if (w.type === 'step') { if (S.flow !== w.flow) setFlow(w.flow); fig.scrollIntoView({ block: 'nearest' }); goStep(w.id); return true; }
+      if (DR && DR.owner && !(DR.owner === self && DR.what && DR.what.id === w.id)) closeDrawer();
+      var at = w.type === 'node' ? (S.nref[w.id] || {}).g : (S.eref[w.id] || {}).set;
+      if (at) at.scrollIntoView({ block: 'center', inline: 'center' });
+      openDrawer(w.type, w.id);
+      return true;
+    };
+    self.keep = function () { return { id: ID, seg: S.seg || null, step: S.step, flow: S.flow }; };
+    self.back = function (k) {
+      if (k.seg && (ROOT.segments || {})[k.seg]) enter(k.seg);
+      if (k.step >= 0 && k.flow < S.spec.flows.length && k.step < S.spec.flows[k.flow].steps.length) {
+        if (S.flow !== k.flow) setFlow(k.flow);
+        goStep(k.step);
+      }
+    };
     self.hasFlows = hasFlows;
     self.stepBy = stepBy;
     self.play = play;

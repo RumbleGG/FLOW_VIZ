@@ -829,6 +829,11 @@ def main(argv=None):
         print_todos_block(todos, lines)
         lines.append('')
         lines.append(summary_line(summary))
+        talk = os.path.join(html_dir, doc + '.chat.jsonl')
+        if os.path.exists(talk):
+            with open(talk, encoding='utf-8') as f:
+                n = sum(1 for l in f if l.strip())
+            lines.append('chat: %d message%s, not shown here: flowviz say %s' % (n, '' if n == 1 else 's', html_path))
         if any_error:
             lines.append(CONCLUDE_NOTHING)
     print('\n'.join(lines))

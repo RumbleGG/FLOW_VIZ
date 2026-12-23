@@ -2,6 +2,8 @@
 .flowviz/
 # the human's own state is not toolkit source: what they typed, and the images they attached
 *.flow.json
+*.chat.jsonl
+*.send.json
 *.assets/
 *.tmp
 __pycache__/

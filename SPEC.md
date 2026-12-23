@@ -704,6 +704,7 @@ captures on every load; `relabel` is present only once `flowviz relabel` has mov
 | Browser only | served by something that is not `flowviz serve` (its sidecar load failed): no `_flow/` call after that | amber `browser only` + a state button, no send to agent |
 | claude.ai store | a claude.ai artifact (`window.claude.use` exists) declaring `{db:{}, user:{}}`: the doc `flowviz/<doc>`; never `_flow/` | amber `claude.ai …`, then green `loaded from claude.ai` or amber `claude.ai · nothing saved yet`, then green `saved to claude.ai 21:14 PDT` (`· 1 left out`); red `claude.ai: <code>`; amber `browser only` when the store answers null or not in 10 s |
 | Send to agent | served, the human presses **send to agent**: `POST <page dir>/_flow/send/<doc>` | green, `sent 21:14 PDT` |
+| Chat | served, the human writes in the **chat**: `POST <page dir>/_flow/chat/<doc>`, never part of the state | its button's dot: green listening, blue working, hollow nobody |
 
 On load both are read; the newer `savedAt` wins, then both are brought level. The merge is a union at
 key level, so a sparse sidecar never deletes something held locally. The server copies the previous
@@ -748,6 +749,36 @@ read by the next wait at once) and exits 0 with the `flowviz captures` readout. 
 pid was there, and the page tells the human which: the agent has it now, or gets it when it next waits. A serve
 older than 3.8.0 answers `405`, and the page says to restart it.
 
+**The chat** (since 3.12.0) is a talk with the agent that is listening. Only a page served by `flowviz serve`
+shows its button, in the pill. A message is `{id, at, who: human|agent, text, images?, about?, seen?, kind?}`, one a
+line in `<doc>.chat.jsonl` beside the page: only ever appended to, by serve for the human and by `flowviz say` and
+`flowviz wait --say` for the agent, and never in the sidecar, which the page writes whole. `about` is the box, connection
+or step whose panel is open (`key`, its note key, and `label`) or the words selected (`quote`); it shows as a chip and
+can be taken off. Pictures are pasted, dropped or chosen, go up by the asset `PUT` first, and are named by path.
+`.flowviz/chat/<doc>.json` holds how far the agent has read, so each message is handed over once. `flowviz wait` prints
+new messages alone, never the captures: those did not change by asking. What the page says about the agent is one of
+three, each true when shown: **listening** (a wait is alive), **working** (it took something, at the time shown, and has
+not answered), **nobody** (neither: what is sent is kept). A note (`say`) leaves it working; an answer (`wait --say`) ends it.
+An answer is shown as text, with `code` and **bold** as its only marks: never as markup.
+
+**Voice** turns speech into text **on this computer only**: the browser's own recognition with `processLocally`
+true, always. A browser that cannot do that shows no microphone, and there is no fall-back to a speech service.
+The browser's speech pack is fetched once, by a labelled press, never unasked. The words appear as they are said and
+wait to be sent; typing takes over from talking.
+
+**The page updates itself** (since 3.12.0). While open it asks `GET <page dir>/_flow/live/<doc>?page=<file>&after=<id>`
+every second or two (ten seconds in a hidden tab) and gets the build on disk, new messages, the read mark and what the
+agent is doing. A build other than its own, seen twice, is shown by a reload that puts back what was open: scroll (by the
+place being read, not by pixels), rows and steps, the open box, the segment, the step of a walkthrough, the draft and
+its caret. It never reloads under someone typing, talking, selecting, or watching a walkthrough: then **Update ready · Show it**
+waits, and it goes ahead once they stop. Each update compares the page as written with the last one, place by place (the
+card's slots, each box, connection and flow step with its depth, each row, each step), names what changed in the chat as
+places to go, and tints each one when it comes on screen. A rebuild that changes nothing the human reads says nothing.
+
+**Who may write.** serve listens on this computer only, but any site open in the browser can reach it, and what lands there
+is read by an agent that acts on it. So every `PUT` and `POST` whose `Origin` is not the page's own is answered `403`;
+the chat also refuses any `Host` but the loopback names and any body that is not `application/json`.
+
 **Copy captures for agent** is the way back from a page nobody serves: one opened from Finder, or published
 where no `flowviz serve` runs, such as a claude.ai artifact. It puts one JSON block on the clipboard, read from
 the state, so what was entered on an older build of the page still travels: `doc`, `flowviz`, `at`, `vars`,
@@ -787,7 +818,7 @@ server answers `409` to a tab still carrying the old ids instead of letting it w
 | Bump | Means |
 |---|---|
 | patch | CSS, wording, bug fix |
-| minor | new component, caps unchanged (0.6.0 added drawings; 2.1.0 added Copy HTML; emits arrived in 3.0.0 beside a major change; 3.1.0 added steps and to-dos the human writes into the page; 3.2.0 added images and verdicts set by hand; 3.3.0 put playbooks in run order; 3.4.0 added figures the author shows, with their own caps, and `flowviz shot`; 3.5.0 added the detail slot with its own cap tier, a box's `status`, and PR helpers with `flowviz pr`; 3.6.0 gave every drawing one outlined, illustrated look; 3.9.0 added choices: checkboxes in a group, labelled done or not; 3.7.0 closed the drawer on a second click and scaffolded reports lean, with no playbook unless asked; 3.8.0 added the pill's **file** panel, `flowviz archive`, ⌘↩ to finish a step and open the next, **send to agent** with `flowviz wait`, and **Copy image** on every drawing; 3.10.0 kept a claude.ai artifact's state in its own store, with `flowviz pull`, and gave every copy a fallback and the copy panel) |
+| minor | new component, caps unchanged (0.6.0 added drawings; 2.1.0 added Copy HTML; emits arrived in 3.0.0 beside a major change; 3.1.0 added steps and to-dos the human writes into the page; 3.2.0 added images and verdicts set by hand; 3.3.0 put playbooks in run order; 3.4.0 added figures the author shows, with their own caps, and `flowviz shot`; 3.5.0 added the detail slot with its own cap tier, a box's `status`, and PR helpers with `flowviz pr`; 3.6.0 gave every drawing one outlined, illustrated look; 3.9.0 added choices: checkboxes in a group, labelled done or not; 3.7.0 closed the drawer on a second click and scaffolded reports lean, with no playbook unless asked; 3.8.0 added the pill's **file** panel, `flowviz archive`, ⌘↩ to finish a step and open the next, **send to agent** with `flowviz wait`, and **Copy image** on every drawing; 3.10.0 kept a claude.ai artifact's state in its own store, with `flowviz pull`, and gave every copy a fallback and the copy panel; 3.12.0 added the chat, voice and the page that updates itself) |
 | major | a cap changes, or the card or spine shape changes, or the audit starts failing reports it passed (1.0.0 labelled every row; 2.0.0 made flows optional; 3.0.0 named rows and steps by letter and number) |
 
 Two things roll back independently: **the standard** (`git -C ~/Projects/FLOW_VIZ checkout v<ver>`, then
@@ -810,7 +841,7 @@ $F audit ~/work/sto/STO.html            # every static cap + author checks; exit
                                         # prints those, the notes and the result; --all prints every row
 $F audit --browser ~/work/sto/STO.html  # also the layout caps, via headless Chrome
 $F serve ~/work/sto --open              # so what the human types reaches disk
-$F wait ~/work/sto/STO.html             # in the background: exits with the captures when they press send to agent
+$F wait ~/work/sto/STO.html             # in the background: exits when they write in the chat or press send to agent
 $F captures ~/work/sto/STO.html         # read back captures, notes, added steps and to-dos
 $F fold ~/work/sto/STO.src.html         # steps the human added, into the source under the same ids
 $F results ~/work/sto/STO.src.html      # once it has run: start the Results section

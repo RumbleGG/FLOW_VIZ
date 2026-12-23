@@ -37,7 +37,7 @@ $F build ~/work/sto/STO.src.html          # 3. one self-contained .html (rebuild
                                           #    output is kept in .flowviz/history/ beside it)
 $F audit --browser ~/work/sto/STO.html    # 4. fix every OVER and FAIL (it prints those, the notes and the result; --all: every row)
 $F serve ~/work/sto --open                # 5. hand over, served
-$F wait ~/work/sto/STO.html               # 6. in the background: exits with their captures when they press send to agent
+$F wait ~/work/sto/STO.html               # 6. in the background: exits when they write in the chat or press send to agent
 $F captures ~/work/sto/STO.html           # later: what they pasted (text and images), every note and override, every step or to-do they added
 $F pull ~/work/sto/STO.html db.txt        # published to claude.ai instead: what db_get read (or a pasted block) -> the sidecar
 $F fold ~/work/sto/STO.src.html           # the steps they added in the page, into the source, same ids
@@ -51,12 +51,13 @@ The deliverable lives in **the folder the work is in**; this repository is only 
 installed, nothing is on `PATH`, no network, stdlib Python only. **Serve it** — opened from Finder, what
 the human types stays in their browser and never reaches you.
 
-**Wait for them to send it back.** Right after `serve`, run `$F wait <page>.html` as a **background**
-command (in Claude Code, `run_in_background`; never in the foreground, where it blocks you). It exits when
-the human presses **send to agent** in the pill, printing when they sent it and the whole `captures` readout,
-and your harness wakes you with it. Read it as you would `captures`, act, and start another `wait` if you
-expect more. A send made while nothing waited is kept, and the next `wait` returns it at once. Tell the
-human in your handover: *press send to agent, top right, when you are done.*
+**Listen for them.** Right after `serve`, run `$F wait <page>.html` as a **background** command (in Claude
+Code, `run_in_background`; never in the foreground, where it blocks you). It exits, and your harness wakes
+you, when the human writes in the page's **chat** (it prints their words, the box or the text they mean, and
+each picture's path) or presses **send to agent** (it prints the whole `captures` readout). Act, then answer
+the way it tells you: `wait … --say "…"` posts your answer and listens again. A page they have open updates
+itself after each `build` and marks what changed, so never ask for a refresh. What they send while nothing
+waits is kept. Tell them in your handover: *ask me in the chat, top right; press send to agent when done.*
 
 **Archiving is decided for you.** `$F archive <page>.html` moves the page, its source, its state, its
 pasted images, its snapshots and its figures into `~/Archive/<YYYY-MM-DD>-<project>-<doc>/`

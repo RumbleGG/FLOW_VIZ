@@ -212,6 +212,8 @@
   if (served) {
     fetch('./' + DOC + '.flow.json', { cache: 'no-store' })
       .then(function (r) {
+        // flowviz serve has named itself: only now may the chat ask it anything (chat.js)
+        if (fvServer(r) && window.FVCHAT) window.FVCHAT.ready();
         if (!r.ok) { if (!fvServer(r)) noDisk(); return null; }
         return r.json().catch(function (e) { if (fvServer(r)) throw e; noDisk(); return null; });
       }, function () { noDisk(); return null; })
@@ -235,6 +237,16 @@
      The PUT URL is relative, so a page in a subfolder of the served root lands
      its sidecar beside itself; the server refuses anything outside its root. */
   var pill, pillTxt, timer = null;
+  /* a save still waiting its 700 ms, made now: before the page reloads to show an update */
+  function flush() {
+    if (!timer) return Promise.resolve();
+    clearTimeout(timer); timer = null;
+    st.savedAt = new Date().toISOString();
+    try { localStorage.setItem(LSKEY, JSON.stringify(st)); } catch (e) {}
+    if (!served) return Promise.resolve();
+    return fetch('_flow/state/' + DOC, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(st, null, 2) }).catch(function () {});
+  }
   function setPill(cls, txt) {
     if (!pill) return;
     pill.className = 'pill ' + cls;
@@ -265,6 +277,7 @@
   function noDisk() {
     if (diskless || !served) return;
     served = false;
+    if (window.FVCHAT) window.FVCHAT.stop();
     if (sendBtn) { if (sendBtn.previousSibling) sendBtn.previousSibling.remove(); sendBtn.remove(); sendBtn = null; }
     // claude.ai's runtime arrived after this script's first run: it is a claude.ai artifact after all
     if (window.claude && typeof window.claude.use === 'function') {
@@ -2961,6 +2974,16 @@
   setPill(served ? 'disk' : '', served ? 'disk-backed' : 'local only');
   if (dl && served) dl.style.display = 'none';
   caiStart();           // a claude.ai artifact: its store answers later, never in this first run
+  /* the chat with the agent, and the page that updates itself: chat.js, which ran before this
+     script to read the page as it was written. It is handed what it may use, and only here.   */
+  if (window.FVCHAT) window.FVCHAT.join({
+    served: function () { return served; }, pill: pill, flush: flush, toast: toast, flashEl: flashEl, kb: kb,
+    ptTime: ptTime, prepare: prepare, sha256hex: sha256hex, upload: upload, ext: IMG_EXT,
+    busy: function () {               // something the human has open that a reload would lose
+      return !!(comp || (quick && !quick.hidden) || (viewer && !viewer.hidden) || (copyP && !copyP.hidden) ||
+        (filePanel && !filePanel.hidden));
+    }
+  });
 
   /* ── audit: enforce the SPEC caps. open with ?audit=1 ──────────────────────
      Built on window `load`, not inline: draw.js runs after this script, mounts

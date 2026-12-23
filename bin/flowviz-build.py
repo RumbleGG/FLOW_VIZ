@@ -377,10 +377,12 @@ def main():
 
     built = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     sha = git_sha()
-    head = boot(doc, version, kind, built, out_path) + '\n<style>\n' + asset('flow.css') + '\n' + asset('draw.css') + '\n</style>'
+    head = (boot(doc, version, kind, built, out_path) + '\n<style>\n' + asset('flow.css') + '\n' + asset('draw.css')
+            + '\n' + asset('chat.css') + '\n</style>')
     fcss, dcss = asset('flow.css'), asset('draw.css')
     js = (asset('icons.svg') + '\n<script type="text/plain" id="fvEmbedCss">\n' + embed_css(fcss, dcss)
-          + '\n</script>\n<script>\n' + asset('flow.js') + '\n</script>\n<script>\n' + asset('draw.js') + '\n</script>')
+          # chat.js first: it reads the page as written, before flow.js and draw.js add to it
+          + '\n</script>\n<script>\n' + asset('chat.js') + '\n</script>\n<script>\n' + asset('flow.js') + '\n</script>\n<script>\n' + asset('draw.js') + '\n</script>')
     out = (src.replace(MARKERS[0], head)
               .replace(MARKERS[1], footer(doc, kind, version, built, sha))
               .replace(MARKERS[2], js))

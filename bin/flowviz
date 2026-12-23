@@ -6,7 +6,7 @@ import sys
 BIN = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(BIN)
 COMMANDS = ('new', 'build', 'audit', 'serve', 'captures', 'fold', 'results', 'relabel', 'shot', 'pr', 'archive', 'wait',
-            'pull')
+            'say', 'pull')
 
 
 def version():
@@ -40,8 +40,9 @@ SHEET = r'''FLOW_VIZ {v} — reports and drawings an agent hands back to one hum
     5  parse-check every command yourself: bash -n · python3 -m py_compile · Parser::ParseFile;
        SQL has no parse check here: run it read-only against the real database before handover
     6  $F serve <dir> --open                    hand over served; from Finder nothing reaches disk
-       $F wait <dir>/<NAME>.html                run it IN THE BACKGROUND: it exits with the captures when they
-                                                press send to agent in the pill, which wakes you; again for more
+       $F wait <dir>/<NAME>.html                run it IN THE BACKGROUND: it exits when they write in the page's
+                                                chat (prints that) or press send to agent (prints the captures),
+                                                which wakes you; again with --say "<answer>" to reply and listen
     7  $F captures <dir>/<NAME>.html            what they pasted, per step, every note, every step they
                                                 added (+ b3a, in place) and every to-do
        published to claude.ai instead (declare {{db:{{}},user:{{}}}} on the artifact, then publish):

@@ -25,13 +25,14 @@ equivalent, may run the test block at the end and relay it word for word.
 | `template/flow.js` | core runtime: state, sidecar sync, pill, theme, copy, print, `?audit=1`, report components | exposes `window.FLOWVIZ` |
 | `template/draw.css` | the drawing component + the drawing-page neutrals | uses core token names |
 | `template/draw.js` | the drawing runtime: layout, routing, motion, peek, drawer, walkthrough, sequence, segments, notes | mounts every `figure.fv-drawing` |
+| `template/chat.js`, `chat.css` | the chat with the listening agent, voice, and the page that updates itself | runs **before** flow.js to read the page as written; idle until flow.js calls `FVCHAT.join()`; never in Copy HTML |
 | `template/icons.svg` | the icon sprite (`<symbol id="i-<name>">`) | inlined at build; components on a 48 grid, painted by `draw.css` (its header says how) |
 | `template/report.src.html` | report skeleton with scaffold markers, the detail slot between `detail:begin/end` | `flowviz new report` expands it; `--detail` keeps the slot |
 | `template/drawing.src.html` | drawing skeleton | `flowviz new drawing` fills it |
 | `template/pr.src.html` | a PR helper's blocks: vitals, rows, one file's disclosure | `flowviz pr` cuts from it; the audit reads its words |
 | `bin/flowviz` | the one entry point; bare = cheat sheet, with paths computed from where it lives | pure passthroughs |
-| `bin/flowviz-*.py` | new, build, audit, serve, captures, fold, results, relabel, shot, pr, archive, wait, pull | stdlib Python 3 only; `shot` and `audit --browser` drive the Chrome on this Mac |
-| `test/` | `claude-store.cjs` and its page, `store.src.html`: the three homes of the state, end to end in Chrome | node + the puppeteer a global mermaid-cli carries; never shipped in a deliverable |
+| `bin/flowviz-*.py` | new, build, audit, serve, captures, fold, results, relabel, shot, pr, archive, wait, say, pull | stdlib Python 3 only; `shot` and `audit --browser` drive the Chrome on this Mac |
+| `test/` | `claude-store.cjs` and its page, `store.src.html`: the three homes of the state; `live-chat.cjs`: the chat, voice and live updates; both end to end in Chrome | node + the puppeteer a global mermaid-cli carries; never shipped in a deliverable |
 | `PLAN.src.html` → `PLAN.html` | the toolkit's own plan, written to the standard | must audit clean |
 | `examples/` | reference deliverables: checkout (drawing), deploy (Results), pr (a PR helper, with its `pr/` inputs and `checkout/`) | rebuilt and audited with every change |
 
@@ -252,6 +253,18 @@ instance variable `--flow`, set on the figure — never `--acc`, which is the pa
 - **The unfilled-slot check compares against the templates.** Change a template's placeholder words and
   the audit follows automatically; keep every placeholder inside every cap, or a fresh scaffold fails on
   more than "unfilled slots".
+- **The chat's log has one owner of its rules**, `bin/flowviz-say.py`: ids, the read mark, the lock and `agent_state()`.
+  serve and wait import it. The log is never in the page's state (a page's PUT would erase an answer) and never in git
+  (`*.chat.jsonl` is ignored: it holds the human's words). `flowviz archive` moves it.
+- **Everything that writes through serve passes `_own_page()`.** An agent acts on what lands there, and any site in the
+  human's browser can reach the port. A new `do_*` branch calls it before it reads the body.
+- **An update is a reload, never a patch**: flow.js and draw.js bind once. Anything new the human can have open that a
+  reload would lose joins `busy()` in `chat.js` (or the `busy` flow.js hands it), or is put back by `hop()` and `landed()`.
+  Anything new an update can change joins `places()`, whose keys are the note keys, so a chip, a jump and a mark agree.
+- **`chatW()` in `draw.js` is the chat's share of the window.** Whatever docks or floats at the right measures from
+  `freeW()` and sits at `right:var(--fv-chat,0px)`; the audit's **page covered by the chat** opens both and looks.
+- **Voice never leaves the machine.** `processLocally` stays true and there is no other engine: a browser without it gets no
+  microphone. The speech pack is fetched only by the human's own press.
 - **What an agent reads is budgeted like what a human reads.** `AGENTS.md` and the cheat sheet say the same things, so
   each tells the agent not to read the other; a recipe few deliverables need goes in a file its command prints
   (`PR.md`); the audit lists only OVER, FAIL and notes, and counts the rest (`--all` lists every row, `--json` always
@@ -273,6 +286,7 @@ bin/flowviz build /tmp/fvd/FVD.src.html; bin/flowviz audit /tmp/fvd/FVD.html   #
 bin/flowviz pr fill examples/pr/PR-418.src.html && bin/flowviz build examples/pr/PR-418.src.html
 bin/flowviz audit --browser examples/pr/PR-418.html                              # clean; the source must not change
 node test/claude-store.cjs                                                         # all passed: claude.ai, browser only, served, pull
+node test/live-chat.cjs --voice                                                    # all passed: chat, live updates, a sentence spoken for real
 ```
 
 Every drawing's audit tries both gestures. To check that the check still bites, break a copy of a built

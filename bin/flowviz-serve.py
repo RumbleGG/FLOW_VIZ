@@ -8,6 +8,7 @@ Usage: flowviz-serve.py <dir> [--port 8787] [--open [FILE]]
 import argparse
 import hashlib
 import http.server
+import importlib.util
 import json
 import os
 import re
@@ -33,14 +34,24 @@ ASSET_MAX = 10 * 1024 * 1024       # the page compresses anything larger before 
 ASSET_NAME = re.compile(r'^([0-9a-f]{64})\.(png|jpg|gif|webp)$')
 
 
-def waiter_alive(target_dir, doc):
-    """The pid of a `flowviz wait` watching this page, if one is alive, else None."""
-    try:
-        pid = int(open(os.path.join(target_dir, '.flowviz', 'wait', doc + '.pid')).read().split()[0])
-        os.kill(pid, 0)
-        return pid
-    except (OSError, ValueError, IndexError):
-        return None
+# the chat: POST <page dir>/_flow/chat/<doc> is one message; GET <page dir>/_flow/live/<doc> is what the page
+# asks every second or two: the build on disk, the messages it has not seen, and what the agent is doing
+CHAT_SUFFIX = '_flow/chat/'
+LIVE_SUFFIX = '_flow/live/'
+CHAT_BODY_MAX = 256 * 1024
+LOOPBACK = ('127.0.0.1', 'localhost', '[::1]')
+
+
+def say_module():
+    spec = importlib.util.spec_from_file_location(
+        'fvsay', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flowviz-say.py'))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+CHAT = say_module()
+waiter_alive = CHAT.waiter_alive
 
 
 def field_from_blob(blob, name):
@@ -213,11 +224,12 @@ class FlowVizServer(http.server.ThreadingHTTPServer):
         super().__init__(addr, handler_cls)
         self.fv_root = os.path.realpath(root)
         self.fv_lock = threading.Lock()
+        self.fv_built = {}         # page path -> ((mtime, size), the build stamp read from it)
         self.fv_backed_up = set()  # {(target_dir, doc)} already given their one-time backup
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
-    server_version = 'flowviz-serve/0.6'
+    server_version = 'flowviz-serve/0.7'
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=kwargs.pop('directory', None), **kwargs)
@@ -248,11 +260,129 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
     def log_message(self, fmt, *args):
+        if LIVE_SUFFIX in self.path:      # asked every second by every open page: the log is for what happened
+            return
         sys.stderr.write('%s - %s\n' % (self.address_string(), fmt % args))
+
+    def _own_page(self, loopback=False):
+        """Refuse a request another web page made. This server listens on this Mac only, but every site
+        open in the browser can reach it, and what lands here is read by an agent that acts on it. A
+        browser names the page that asks in Origin; the page's own is the address it asked. `loopback`
+        also refuses a name that was merely pointed at this Mac (DNS rebinding)."""
+        host = self.headers.get('Host') or ''
+        origin = self.headers.get('Origin')
+        if origin and urllib.parse.urlsplit(origin).netloc != host:
+            self.send_error(403, 'only the page this server serves may write here')
+            return False
+        if loopback and re.sub(r':\d+$', '', host) not in LOOPBACK:
+            self.send_error(403, 'the chat answers on 127.0.0.1 only')
+            return False
+        return True
+
+    # ---- the chat and the live page ---------------------------------------
+
+    def _live(self, raw_path):
+        """What an open page needs to keep itself current. `built` is the build on disk, read again
+        only when the file changed; the page reloads when it is not its own."""
+        if not self._own_page(loopback=True):
+            return
+        prefix, _, doc = raw_path.rpartition(LIVE_SUFFIX)
+        if not DOC_RE.match(doc or ''):
+            self.send_error(400, 'invalid doc id')
+            return
+        base = self._target_dir(prefix)
+        if base is None:
+            return
+        q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        page = (q.get('page') or [''])[0]
+        after = int((q.get('after') or ['0'])[0]) if (q.get('after') or ['0'])[0].isdigit() else 0
+        built = None
+        if page and '/' not in page and page.endswith('.html'):
+            full = os.path.join(base, page)
+            try:
+                st = os.stat(full)
+                key, stamp = full, (st.st_mtime_ns, st.st_size)
+                hit = self.server.fv_built.get(key)
+                if hit and hit[0] == stamp:
+                    built = hit[1]
+                else:
+                    with open(full, encoding='utf-8', errors='replace') as f:
+                        m = FLOW_BLOB_RE.search(f.read(65536))
+                    built = field_from_blob(m.group(1), 'built') if m and field_from_blob(m.group(1), 'doc') == doc else None
+                    self.server.fv_built[key] = (stamp, built)
+            except OSError:
+                pass
+        log = CHAT.read_log(base, doc)
+        self._json(200, {'built': built, 'last': log[-1]['id'] if log else 0,
+                         'read': CHAT.read_cursor(base, doc), 'agent': CHAT.agent_state(base, doc, log),
+                         'chat': [m for m in log if m['id'] > after][-200:]})
+
+    def _chat(self, raw_path):
+        """One message from the human. Its pictures went up before it, through the asset PUT."""
+        if not self._own_page(loopback=True):
+            return
+        if (self.headers.get('Content-Type') or '').split(';')[0].strip() != 'application/json':
+            self.send_error(415, 'a message is application/json')
+            return
+        prefix, _, doc = raw_path.rpartition(CHAT_SUFFIX)
+        if not DOC_RE.match(doc or ''):
+            self.send_error(400, 'invalid doc id')
+            return
+        try:
+            length = int(self.headers.get('Content-Length') or '')
+        except ValueError:
+            self.send_error(411, 'Content-Length required')
+            return
+        if length < 2 or length > CHAT_BODY_MAX:
+            self.send_error(413, 'a message is at most 256 KB; pictures go up on their own')
+            return
+        base = self._target_dir(prefix)
+        if base is None:
+            return
+        try:
+            d = json.loads(self.rfile.read(length).decode('utf-8'))
+            assert isinstance(d, dict)
+        except (UnicodeDecodeError, ValueError, AssertionError):
+            self.send_error(400, 'body is not a JSON object')
+            return
+        word = lambda v, n: v.strip()[:n] if isinstance(v, str) else ''
+        images = []
+        for i in (d.get('images') if isinstance(d.get('images'), list) else [])[:CHAT.IMAGES_MAX]:
+            name = os.path.basename(str(i.get('file') or '')) if isinstance(i, dict) else ''
+            if not ASSET_NAME.match(name) or not os.path.isfile(os.path.join(base, doc + '.assets', name)):
+                self.send_error(400, 'a picture did not reach the disk: send it again')
+                return
+            num = lambda v: v if isinstance(v, int) and 0 < v < 100000 else 0
+            images.append({'file': doc + '.assets/' + name, 'w': num(i.get('w')), 'h': num(i.get('h')),
+                           'name': word(i.get('name'), 120)})
+        text = word(d.get('text'), CHAT.TEXT_MAX)
+        if not text and not images:
+            self.send_error(400, 'an empty message')
+            return
+        msg = {'who': 'human', 'text': text}
+        if images:
+            msg['images'] = images
+        ab = d.get('about') if isinstance(d.get('about'), dict) else {}
+        about = {k: word(ab.get(k), n) for k, n in (('key', 200), ('label', 120), ('quote', 600)) if word(ab.get(k), n)}
+        if about:
+            msg['about'] = about
+        if word(d.get('seen'), 120):
+            msg['seen'] = word(d.get('seen'), 120)
+        if word(d.get('cid'), 60):
+            msg['cid'] = word(d.get('cid'), 60)
+        rec = CHAT.append(base, doc, msg)
+        waiter = waiter_alive(base, doc)
+        print('CHAT %s  message %d · %s' % (os.path.relpath(CHAT.log_path(base, doc), self.server.fv_root).replace(os.sep, '/'),
+              rec['id'], 'flowviz wait (pid %d) has it' % waiter if waiter else 'kept until flowviz wait runs'), flush=True)
+        self._json(200, {'message': rec, 'agent': CHAT.agent_state(base, doc)})
 
     # ---- GET / directory index ------------------------------------------
 
     def do_GET(self):
+        raw_path = urllib.parse.unquote(self.path.split('?', 1)[0])
+        if LIVE_SUFFIX in raw_path:
+            self._live(raw_path)
+            return
         local_path = self.translate_path(self.path)
         if os.path.isdir(local_path):
             items = scan_deliverables(self.server.fv_root)
@@ -331,6 +461,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
 
     def do_PUT(self):
+        if not self._own_page():
+            return
         raw_path = urllib.parse.unquote(self.path.split('?', 1)[0])
         if ASSET_SUFFIX in raw_path:
             self._put_asset(raw_path)
@@ -352,6 +484,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         captures, and the agent that ran it in the background wakes up holding them. The answer says
         whether a waiter is alive, so the page can tell the human the agent has it, or will."""
         raw_path = urllib.parse.unquote(self.path.split('?', 1)[0])
+        if CHAT_SUFFIX in raw_path:
+            self._chat(raw_path)
+            return
+        if not self._own_page():
+            return
         if SEND_SUFFIX not in raw_path:
             self._method_not_allowed()
             return

@@ -1,0 +1,134 @@
+/* ===========================================================================
+   FLOW_VIZ — chat.css. The chat with the listening agent, and what a live update
+   marks. Never part of a wiki copy: the build leaves it out of Copy HTML.
+   At rest the page shows one button in the pill. Open, the panel stands under the
+   pill at the right and the page narrows beside it (`--fv-chat` on <html>), so it
+   covers nothing; under 1000 px it is a sheet at the foot and the page gets the
+   same height back as padding.
+   =========================================================================== */
+html.fv-chatting{padding-right:var(--fv-chat,0px)}
+html.fv-chatting[data-chat="foot"] body{padding-bottom:calc(min(58vh,540px) + 32px)!important}
+html.fv-chatting :is(.filep,.todo-quick){z-index:72}
+html.fv-chatting :is(.copyp,.flow-toast,.fv-toast,.fv-live){left:calc((100vw - var(--fv-chat,0px))/2)}
+
+/* the pill's button: a dot says whether anyone is listening, a count what is unread */
+.pill #flowChat{font-weight:600;display:inline-flex;align-items:center;gap:5px}
+.pill #flowChat i{width:7px;height:7px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--dim2)}
+.pill #flowChat[data-agent="listening"] i{background:var(--ok);border-color:var(--ok)}
+.pill #flowChat[data-agent="working"] i{background:var(--acc);border-color:var(--acc);animation:fvc-breathe 1.6s ease-in-out infinite}
+.pill #flowChat b{font:700 10.5px/1 var(--f-ui);color:var(--paper);background:var(--acc);border-radius:9px;padding:2.5px 6px}
+.pill #flowChat b:empty{display:none}
+@keyframes fvc-breathe{50%{opacity:.35}}
+
+.fv-chat{position:fixed;z-index:71;top:48px;right:14px;bottom:14px;width:372px;display:flex;flex-direction:column;
+  background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh-pop);
+  font:14px/1.5 var(--f-ui);overflow:hidden;animation:fvc-in .22s cubic-bezier(.32,.72,0,1)}
+.fv-chat[hidden]{display:none}
+.fv-chat.now{animation:none}
+@keyframes fvc-in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+html[data-chat="foot"] .fv-chat{top:auto;left:10px;right:10px;bottom:10px;width:auto;height:min(58vh,540px);animation-name:fvc-up}
+@keyframes fvc-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.fv-chat button{font:inherit;color:inherit;cursor:pointer;transition:transform .14s ease-out,background .14s ease-out,color .14s ease-out}
+.fv-chat button:active{transform:scale(.96)}
+.fv-chat :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.fv-chat [hidden]{display:none!important}
+
+.fvc-hd{display:flex;align-items:center;gap:9px;padding:11px 8px 10px 16px;flex:none}
+.fvc-hd .d{width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:2px solid var(--dim2);flex:none}
+.fv-chat[data-agent="listening"] .fvc-hd .d{background:var(--ok);border-color:var(--ok)}
+.fv-chat[data-agent="working"] .fvc-hd .d{background:var(--acc);border-color:var(--acc);animation:fvc-breathe 1.6s ease-in-out infinite}
+.fv-chat[data-agent="down"] .fvc-hd .d{background:var(--bad);border-color:var(--bad)}
+.fvc-hd p{margin:0;flex:1;min-width:0;font-weight:650;line-height:1.3}
+.fvc-hd small{display:block;font:500 12px/1.35 var(--f-ui);color:var(--dim)}
+.fvc-hd small:empty{display:none}
+.fvc-x{width:32px;height:32px;border:none;background:none;border-radius:9px;display:grid;place-items:center;color:var(--dim2)!important;flex:none}
+.fvc-x svg{width:16px;height:16px}
+
+.fvc-log{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 16px 12px;display:flex;flex-direction:column;gap:14px}
+.fvc-log>:first-child{margin-top:auto}
+.fvc-none{color:var(--dim);margin:auto 0!important;text-wrap:pretty}
+.fvc-none p{margin:0 0 10px}
+.fvc-none b{color:var(--fg);font-weight:650}
+.fvc-m{max-width:100%;overflow-wrap:anywhere}
+.fvc-m.human{align-self:flex-end;max-width:88%;background:var(--accbg);border-radius:14px 14px 4px 14px;padding:8px 12px 9px}
+.fvc-m .tx{white-space:pre-wrap}
+.fvc-m code{font:12.5px/1.45 var(--f-mono);background:var(--sunk);border:1px solid var(--line);border-radius:5px;padding:0 4px}
+.fvc-m.note{color:var(--dim)}
+.fvc-ab{display:block;font:600 12px/1.35 var(--f-ui);color:var(--acc);margin:0 0 3px}
+.fvc-ab q{display:block;font-weight:500;color:var(--dim);quotes:none;border-left:2px solid var(--line2);padding-left:7px;margin-top:2px;
+  overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.fvc-pics{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.fvc-pics a{display:block;border-radius:9px;overflow:hidden;border:1px solid var(--line)}
+.fvc-pics img{display:block;max-width:100%;max-height:150px;object-fit:cover;background:var(--sunk)}
+.fvc-at{font:500 11.5px/1.3 var(--f-ui);color:var(--dim2);align-self:flex-end;margin-top:-9px}
+.fvc-work{color:var(--dim);display:flex;gap:4px;align-items:center;height:18px}
+.fvc-work i{width:6px;height:6px;border-radius:50%;background:var(--dim2);animation:fvc-dot 1.2s ease-in-out infinite}
+.fvc-work i:nth-child(2){animation-delay:.15s}.fvc-work i:nth-child(3){animation-delay:.3s}
+@keyframes fvc-dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+/* what an update changed, as places to go */
+.fvc-up{font:500 12.5px/1.4 var(--f-ui);color:var(--dim);background:var(--sunk);border-radius:12px;padding:8px 11px 9px}
+.fvc-up>div{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.fvc-up button{border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:2px 10px;font:600 12px/1.5 var(--f-ui)!important;
+  color:var(--acc)!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fvc-up span.gone{padding:2px 4px;text-decoration:line-through}
+
+.fvc-ft{flex:none;padding:0 10px 10px}
+.fvc-say{margin:0 6px 8px;font:500 12.5px/1.45 var(--f-ui);color:var(--dim)}
+.fvc-say.bad{color:var(--bad)}
+.fvc-say button{border:1px solid var(--line2);background:var(--panel2);border-radius:8px;padding:3px 10px;font-weight:650;margin:6px 6px 0 0;color:var(--acc)}
+.fvc-box{border:1px solid var(--line2);border-radius:14px;background:var(--paper);padding:8px 8px 7px;transition:border-color .15s ease-out}
+.fvc-box:focus-within{border-color:var(--acc)}
+.fv-chat.talking .fvc-box{border-color:var(--bad)}
+.fv-chat.drag .fvc-box{border-color:var(--acc);border-style:dashed;background:var(--accbg)}
+.fvc-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;background:var(--accbg);color:var(--acc);border-radius:8px;
+  padding:2px 3px 2px 9px;font:600 12px/1.6 var(--f-ui);margin:0 0 5px}
+.fvc-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fvc-chip button{border:none;background:none;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;flex:none;padding:0}
+.fvc-chip svg{width:11px;height:11px}
+.fvc-th{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.fvc-th:empty{display:none}
+.fvc-th figure{margin:0;position:relative;width:56px;height:56px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.fvc-th img{width:100%;height:100%;object-fit:cover;display:block}
+.fvc-th figure.up img{opacity:.4}
+.fvc-th button{position:absolute;top:2px;right:2px;width:20px;height:20px;border:none;border-radius:50%;background:var(--fg);color:var(--paper)!important;display:grid;place-items:center;padding:0}
+.fvc-th svg{width:10px;height:10px}
+.fvc-box textarea{display:block;width:100%;border:none;background:none;resize:none;outline:none!important;color:var(--fg);
+  font:14px/1.5 var(--f-ui);padding:2px 6px;min-height:25px;max-height:168px;overflow-y:auto}
+.fvc-box textarea::placeholder{color:var(--dim2)}
+.fvc-row{display:flex;align-items:center;gap:4px;margin-top:5px}
+.fvc-row .sp{flex:1;font:500 12px/1.3 var(--f-ui);color:var(--bad);padding-left:4px;min-width:0}
+.fvc-i{width:34px;height:34px;border:none;background:none;border-radius:50%;display:grid;place-items:center;color:var(--dim)!important;flex:none;padding:0}
+.fvc-i svg{width:18px;height:18px}
+.fvc-i.send{background:var(--acc);color:var(--paper)!important}
+.fvc-i.send:disabled{background:var(--panel2);color:var(--dim2)!important;cursor:default;transform:none}
+.fv-chat.talking .fvc-i.mic{background:var(--bad);color:var(--paper)!important;animation:fvc-ring 1.5s ease-out infinite}
+@keyframes fvc-ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bad) 45%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+@media (hover:hover) and (pointer:fine){
+  .fvc-x:hover,.fvc-i:not(.send):hover{background:var(--panel2);color:var(--fg)!important}
+  .fv-chat.talking .fvc-i.mic:hover{background:var(--bad);color:var(--paper)!important}
+  .fvc-up button:hover{border-color:var(--acc)}
+}
+
+/* one line at the foot: an update is ready, was just shown, or the agent answered while the chat was shut */
+.fv-live{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:79;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 28px);
+  background:var(--fg);color:var(--paper);font:600 13px/1.35 var(--f-ui);border-radius:999px;padding:7px 8px 7px 17px;box-shadow:var(--sh-pop);
+  animation:fvc-live .22s cubic-bezier(.23,1,.32,1)}
+.fv-live[hidden]{display:none}
+.fv-live span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fv-live button{font:650 13px/1.3 var(--f-ui);color:var(--fg);background:var(--paper);border:none;border-radius:999px;padding:5px 13px;cursor:pointer;flex:none}
+@keyframes fvc-live{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* a place an update changed: tinted once it is on screen, then back to paper */
+.fv-upd{animation:fvc-upd 3.2s ease-out both;border-radius:var(--r2)}
+@keyframes fvc-upd{0%,35%{background-color:var(--accbg);box-shadow:0 0 0 5px var(--accbg)}100%{background-color:transparent;box-shadow:0 0 0 5px transparent}}
+
+@media (prefers-reduced-motion:reduce){
+  .fv-chat,.fv-live{animation:none}
+  .fvc-work i,.fvc-hd .d,.pill #flowChat i,.fv-chat.talking .fvc-i.mic{animation:none!important}
+}
+html.still :is(.fvc-work i,.fvc-hd .d,.pill #flowChat i){animation:none!important}
+@media print{
+  .fv-chat,.fv-live{display:none!important}
+  html.fv-chatting{padding-right:0!important}
+  html.fv-chatting body{padding-bottom:0!important}
+}

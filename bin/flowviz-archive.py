@@ -9,7 +9,8 @@ where root is $FLOWVIZ_ARCHIVE, else ~/Archive (~/Archives if only that exists),
 taken gets -2, -3. --to names the folder outright.
 
 What moves: the page, its .src.html, its state (<doc>.flow.json), its pasted images (<doc>.assets/), its
-build snapshots (.flowviz/history/<doc>/), its sends (<doc>.send.json, .flowviz/sent/<doc>/) and every
+build snapshots (.flowviz/history/<doc>/), its sends (<doc>.send.json, .flowviz/sent/<doc>/), its chat
+(<doc>.chat.jsonl) and every
 figure its source names. A figure another source in
 the same folder also names is copied instead, so that page still builds. Relative paths are kept, so the
 archived source rebuilds where it lands. Folders the move leaves empty are removed; the page's own
@@ -152,7 +153,8 @@ def main():
     moves = []
     for rel in (os.path.basename(html_path), src_path and os.path.basename(src_path),
                 doc + '.flow.json', doc + '.assets', os.path.join('.flowviz', 'history', doc),
-                doc + '.send.json', os.path.join('.flowviz', 'sent', doc)):
+                doc + '.send.json', os.path.join('.flowviz', 'sent', doc),
+                doc + '.chat.jsonl', os.path.join('.flowviz', 'chat', doc + '.json')):
         if rel and os.path.exists(os.path.join(base, rel)):
             moves.append((rel, 'move'))
     if src_path:

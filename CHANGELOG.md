@@ -3,6 +3,26 @@
 Semver for the standard. A cap change, or a change to the card's shape, is a **major** bump. Every
 deliverable's footer names the version that built it.
 
+## 3.12.0 — 2026-12-23 · the page talks to the agent, and updates itself
+
+**Why.** The human had one way to answer a page, send to agent, and no way to ask it anything; an agent's rebuild was
+invisible until a manual refresh. They asked for a chat box that reaches the listening agent, takes photos and voice, and a
+page that takes live edits.
+
+- **Chat** (`template/chat.js`, `chat.css`): one button in the pill, a panel at the right that the page makes room for.
+  Text, pasted or dropped pictures, and voice. The open box or the selected words go with the message. It says
+  truthfully whether an agent is listening, working, or not there, and keeps what is sent to nobody.
+- **`flowviz wait`** also wakes on a message, and prints it alone. **`--say`** posts the answer and listens again.
+  **`flowviz say`** posts a note while working, hands over what came meanwhile, and prints the talk.
+- **Voice** is the browser's own recognition, on this computer only; no other engine is ever used.
+- **Live updates**: an open page shows each new build by itself, keeps the reader's place, open rows, open box and draft,
+  marks what changed and lists it as places to go. While someone is typing, talking or selecting it waits: *Update ready*.
+- **serve** refuses writes from any other site, for the chat, the state, the images and send to agent alike: until now any
+  page open in the browser could have written to it.
+- **Audit**: new row **page covered by the chat**. **Tests**: `test/live-chat.cjs`. Each was seen failing on a broken copy.
+
+Chat and live updates need a page served by `flowviz serve` 3.12.0: restart one that is running. No cap changed.
+
 ## 3.11.1 — 2026-12-22 · an agent reads less to make the same report
 
 **Why.** An agent paid about 29k tokens in reading for one report, and part of it bought nothing: the brief and the
