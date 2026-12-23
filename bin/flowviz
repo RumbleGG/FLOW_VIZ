@@ -82,6 +82,7 @@ SHEET = r'''FLOW_VIZ {v} — reports and drawings an agent hands back to one hum
              · flows 0-3 (0 unless a walkthrough is asked for) · steps <=9, one sentence <=20
              · label <=16 chars · peek <=25 words
              · facts <=3 · connection label <=16 · words on canvas <=60 · crossings 0 · screens <=2
+             · optional on a box: type <=16 · shape person|doc|gate|store · holds <=12 names, <=24 each
              · labels shrunk 0 counts box labels; a connection label grows to fit, so look with Labels on
 
   FIGURES  $F shot <url | file.html[?audit=1]> --out <dir>/shots/<name>.png [--size 1440x900] [--theme dark]

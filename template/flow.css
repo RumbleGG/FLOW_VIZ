@@ -664,7 +664,7 @@ li.todo-item:hover .todo-acts,li.todo-item:focus-within .todo-acts{opacity:1}
 .tq-f{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
 .tq-f .hint{margin-left:auto}
 .tq-f a{color:var(--mag)}
-.flow-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:62;background:var(--fg);
+.flow-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:80;background:var(--fg);
   color:var(--paper);font:600 12px var(--f-ui);border-radius:999px;padding:7px 15px;box-shadow:var(--sh-pop);
   opacity:0;transition:opacity .18s;pointer-events:none}
 .flow-toast.on{opacity:1}

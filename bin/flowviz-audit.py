@@ -366,6 +366,9 @@ TONES = {'neutral', 'sync', 'async', 'ext', 'data', 'svc'}
 TAGS = {'tl', 'tr', 'bl', 'br'}
 ROUTES = {'h', 'v', 'hvh', 'vhv'}
 STATUSES = ('new', 'changed', 'removed')
+SHAPES = ('person', 'doc', 'gate', 'store')          # SHAPE in template/draw.js: change both
+BOX_FIELDS = {'id', 'label', 'kind', 'icon', 'at', 'tech', 'peek', 'facts', 'segment', 'ghost', 'status', 'result',
+              'type', 'shape', 'holds'}
 ID = re.compile(r'^[a-z0-9][a-z0-9-]*$')
 # The cap tiers (SPEC §2.2): every canvas, a report's spine (and Results) drawing, and a report's detail
 # drawing. template/draw.js holds the same numbers in TIER: change both.
@@ -455,6 +458,12 @@ def placeholders():
     return exact, fams, page
 
 
+def held(n):
+    """What a box says it holds; anything but a list of words is spec: vocabulary's to report."""
+    h = n.get('holds')
+    return [x for x in h if isinstance(x, str)] if isinstance(h, list) else []
+
+
 def spec_strings(spec, paths=False):
     out = []
 
@@ -470,6 +479,9 @@ def spec_strings(spec, paths=False):
             add('box %s %s' % (n.get('id'), k), n.get(k))
         for f in n.get('facts') or []:
             add('box %s fact' % n.get('id'), f)
+        add('box %s type' % n.get('id'), n.get('type'))
+        for x in held(n):
+            add('box %s holds' % n.get('id'), x)
     for e in spec.get('edges') or []:
         for k in ('label', 'ms', 'peek'):
             add('connection %s %s' % (e.get('id'), k), e.get(k))
@@ -516,6 +528,14 @@ def canvas_checks(a, S, spec, root, tier, icons, unfilled, exact, fams):
     a.cap(S, 'most facts on a box', max([len(f) for f in facts] or [0]), '≤ 3', all(len(f) <= 3 for f in facts))
     longf = max([len(x) for f in facts for x in f] or [0])
     a.cap(S, 'longest fact (chars)', longf, '≤ 24', longf <= 24)
+    types = [n['type'] for n in nodes if isinstance(n.get('type'), str)]
+    if types:
+        a.cap(S, 'longest box type (chars)', max(len(t) for t in types), '≤ 16', all(len(t) <= 16 for t in types))
+    holds = [held(n) for n in nodes if held(n)]
+    if holds:
+        a.cap(S, 'most things a box holds', max(len(h) for h in holds), '≤ 12', all(len(h) <= 12 for h in holds))
+        longh = max(len(x) for h in holds for x in h)
+        a.cap(S, 'longest thing held (chars)', longh, '≤ 24', longh <= 24)
     zl = max([len(z.get('label') or '') for z in zones] or [0])
     a.cap(S, 'longest zone label (chars)', zl, '≤ 28', zl <= 28)
     canvas = sum(words(l) for l in labels) + sum(words(z.get('label')) for z in zones)
@@ -571,6 +591,13 @@ def canvas_checks(a, S, spec, root, tier, icons, unfilled, exact, fams):
             vocab.append('box %s: kind "%s"' % (n.get('id'), n.get('kind')))
         if n.get('status') is not None and n.get('status') not in STATUSES:
             vocab.append('box %s: status "%s" is not new, changed or removed' % (n.get('id'), n.get('status')))
+        if n.get('shape') is not None and n.get('shape') not in SHAPES:
+            vocab.append('box %s: shape "%s" is not %s' % (n.get('id'), n.get('shape'), ', '.join(SHAPES)))
+        if n.get('type') is not None and not (isinstance(n['type'], str) and n['type'].strip()):
+            vocab.append('box %s: "type" must be a word or two' % n.get('id'))
+        if n.get('holds') is not None and not (isinstance(n['holds'], list) and n['holds']
+                                               and all(isinstance(x, str) and x.strip() for x in n['holds'])):
+            vocab.append('box %s: "holds" must be a list of names' % n.get('id'))
         if icons is not None and n.get('icon') not in icons:
             vocab.append('box %s: icon "%s" is not in template/icons.svg' % (n.get('id'), n.get('icon')))
         at = n.get('at')
@@ -621,6 +648,9 @@ def canvas_checks(a, S, spec, root, tier, icons, unfilled, exact, fams):
     if any(marked.values()):
         a.note(S, 'boxes with a status', '%d of %d: %s' % (sum(marked.values()), len(real),
                ', '.join('%d %s' % (v, k) for k, v in marked.items() if v)))
+    stray = ['%s: %s' % (n.get('id'), ', '.join(sorted(set(n) - BOX_FIELDS))) for n in nodes if set(n) - BOX_FIELDS]
+    if stray:
+        a.note(S, 'box field nothing reads', '; '.join(stray))
     typed = [n.get('id') for n in nodes if TYPED_MARK.search((n.get('label') or '').strip())]
     if typed:
         a.note(S, 'marker typed into a label', '%s — remove it and set "status": "new", "changed" or "removed"; '

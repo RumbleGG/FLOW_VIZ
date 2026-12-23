@@ -36,6 +36,15 @@
               threat: 'threat' };
   var KIND_NAME = { client: 'Client', edge: 'Edge', service: 'Service', data: 'Data', stream: 'Event stream', external: 'External',
                    threat: 'Threat' };
+  /* "type" is the author's own word for a box; the kind only sets its tint */
+  function typeOf(n) { return typeof n.type === 'string' && n.type.trim() || KIND_NAME[n.kind] || 'Box'; }
+  /* "shape" is the outline, "holds" what is inside a box: SPEC §2.4. Drawn, listed in the Key,
+     and kept by the still picture; an unknown shape or a "holds" that is no list draws a plain box */
+  var SHAPE = { person: 'A person', doc: 'A document', gate: 'A check or a gate', store: 'Storage' };
+  function shapeOf(n) { return n && typeof n.shape === 'string' && SHAPE.hasOwnProperty(n.shape) ? n.shape : null; }
+  function holdsOf(n) { return n && Array.isArray(n.holds) ? n.holds.filter(function (x) { return typeof x === 'string' && x.trim(); }) : []; }
+  var TIP = 15;                                       // how far a gate's sides point out
+  function roomOf(n) { return LABEL_ROOM - (shapeOf(n) === 'gate' ? 8 : 0); }
   var TONES = ['f1', 'f2', 'f3'];
   /* what the change a drawing explains did to a box: an ink tag on its foot, apart
      from the kind tint (fill) and a result (border and corner glyph) — SPEC §2.4 */
@@ -123,10 +132,24 @@
     return { cx: cx, cy: cy, x: cx - G.nw / 2, y: cy - G.nh / 2, w: G.nw, h: G.nh };
   }
   function sidePoint(b, side, off) {
-    if (side === 'r') return { x: b.x + b.w, y: b.cy + off };
-    if (side === 'l') return { x: b.x, y: b.cy + off };
+    var tip = b.tip ? b.tip * Math.min(1, Math.abs(off) / (b.h / 2)) : 0;      // a line off a gate's middle ends on its slope
+    if (side === 'r') return { x: b.x + b.w - tip, y: b.cy + off };
+    if (side === 'l') return { x: b.x + tip, y: b.cy + off };
     if (side === 'b') return { x: b.cx + off, y: b.y + b.h };
     return { x: b.cx + off, y: b.y };
+  }
+  function outline(g, shape, b) {
+    var X = b.x, Y = b.y, W = X + b.w, H = Y + b.h, my = Y + b.h / 2;
+    function path(d, cls) { el('path', { class: 'shape' + (cls || ''), 'stroke-linejoin': 'round', d: d }, g); }
+    if (shape === 'doc') {
+      path(['M', X + 10, Y, 'H', W - 15, 'L', W, Y + 15, 'V', H - 10, 'Q', W, H, W - 10, H, 'H', X + 10, 'Q', X, H, X, H - 10, 'V', Y + 10, 'Q', X, Y, X + 10, Y, 'Z'].join(' '));
+      path(['M', W - 15, Y, 'V', Y + 11, 'Q', W - 15, Y + 15, W - 11, Y + 15, 'H', W].join(' '), ' fold');
+    } else if (shape === 'gate') {
+      path(['M', X + TIP, Y, 'H', W - TIP, 'L', W, my, 'L', W - TIP, H, 'H', X + TIP, 'L', X, my, 'Z'].join(' '));
+    } else if (shape === 'store') {
+      path(['M', X, Y + 7, 'C', X, Y - 3, W, Y - 3, W, Y + 7, 'V', H - 7, 'C', W, H + 3, X, H + 3, X, H - 7, 'Z'].join(' '));
+      path(['M', X, Y + 7, 'C', X, Y + 17, W, Y + 17, W, Y + 7].join(' '), ' fold');
+    } else el('rect', { class: 'shape', x: X, y: Y, width: b.w, height: b.h, rx: shape === 'person' ? b.h / 2 : 12 }, g);
   }
   function zoneRect(z) {
     var c = z.cols || [0, 0], r = z.rows || [0, 0];
@@ -166,7 +189,9 @@
     (spec.nodes || []).forEach(function (n) {
       if (!n || !n.id) return;
       nodes[n.id] = n;
-      if (Array.isArray(n.at)) boxes[n.id] = cellBox(n.at);
+      if (!Array.isArray(n.at)) return;
+      boxes[n.id] = cellBox(n.at);
+      if (shapeOf(n) === 'gate') boxes[n.id].tip = TIP;
     });
     var grid = spec.grid || { cols: 1, rows: 1 };
     var plans = [], sides = {};
@@ -395,38 +420,105 @@
   }
   window.FVDRAW = { grid: G, layout: layout, crossings: crossings, throughBoxes: throughBoxes, restWords: restWords };
 
-  /* ── page singletons: drawer, scrim, toast ─────────────────────────────── */
-  var DR = null;
+  /* ── page singletons: the panel and the toast ──────────────────────────── */
+  var DR = null, HTMLEL = document.documentElement;
   function drawer() {
     if (DR) return DR;
-    var scrim = h('div', 'fv-scrim', null, document.body);
     var d = h('aside', 'fv-drawer',
-      '<div class="dr-hd"><div class="dr-ico"></div><div><p class="dr-kind"></p><h2 class="dr-title" id="fvDrawerTitle"></h2></div>' +
-      '<button class="dr-x" type="button" aria-label="Close">' + icon('x') + '</button></div><div class="dr-body"></div>',
+      '<div class="dr-grip" title="Drag to resize; double-click to reset"></div>' +
+      '<div class="dr-hd"><button class="dr-b dr-back" type="button" aria-label="Back" hidden>' + icon('left') + '</button><div class="dr-ico"></div><div><p class="dr-kind"></p><h2 class="dr-title" id="fvDrawerTitle"></h2><p class="dr-tech"></p></div>' +
+      '<span class="dr-acts"><button class="dr-b dr-wide" type="button" aria-label="Wider" title="Wider">' + WIDE + '</button>' +
+      '<button class="dr-b dr-x" type="button" aria-label="Close">' + icon('x') + '</button></span></div><div class="dr-body"></div><div class="dr-ft"></div>',
       document.body);
     d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'false');
     d.setAttribute('aria-labelledby', 'fvDrawerTitle'); d.setAttribute('aria-hidden', 'true');
-    DR = { el: d, scrim: scrim, ico: $('.dr-ico', d), kind: $('.dr-kind', d), title: $('.dr-title', d),
-           body: $('.dr-body', d), owner: null, what: null };
+    DR = { el: d, ico: $('.dr-ico', d), kind: $('.dr-kind', d), title: $('.dr-title', d), tech: $('.dr-tech', d),
+           body: $('.dr-body', d), ft: $('.dr-ft', d), back: $('.dr-back', d), owner: null, what: null, trail: [] };
     $('.dr-x', d).addEventListener('click', closeDrawer);
-    scrim.addEventListener('click', closeDrawer);
-    if (!window.FLOW) { scrim.classList.add('fvx'); d.classList.add('fvx'); paintEmbedTheme(); }
+    $('.dr-wide', d).addEventListener('click', function () { size(0, !panelUi().wide); save(); });
+    DR.back.addEventListener('click', function () { var t = DR.trail.pop(); if (t && DR.owner) DR.owner.open(t.type, t.id, true); });
+    grip($('.dr-grip', d));
+    if (!window.FLOW) { d.classList.add('fvx'); paintEmbedTheme(); }
     return DR;
   }
+  var WIDE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7l-5 5 5 5M4 12h16M20 5v14"/></svg>';
+  /* The page makes room, so the box can move from under a still pointer. A second click that
+     has not moved means "close", whatever now lies there, and nothing new is hovered. */
+  function unmoved(ev) { var a = DR && DR.owner && DR.at; return !!(a && Math.abs(ev.clientX - a.x) < 5 && Math.abs(ev.clientY - a.y) < 5); }
+  document.addEventListener('click', function (ev) {
+    if (!ev.detail || !DR) return;
+    if (unmoved(ev) && !DR.el.contains(ev.target) && (DR.owner.fig.contains(ev.target) || !ev.target.closest('a,button,input,textarea,summary,label'))) {
+      ev.stopPropagation(); ev.preventDefault(); closeDrawer(); return;
+    }
+    DR.at = null;
+  }, true);
   function closeDrawer() {
     if (!DR || !DR.owner) return;
     DR.el.classList.remove('on'); DR.el.setAttribute('aria-hidden', 'true');
-    DR.scrim.classList.remove('on');
-    var o = DR.owner;
-    DR.owner = null; DR.what = null;
+    var o = DR.owner, g = o.mark();
+    DR.owner = null; DR.what = null; DR.trail = []; DR.at = null;
     o.select(null);
+    undock(o, g);
   }
-  /* The drawer is as wide as its content needs, within bounds: 520px to start,
-     widening to fit its widest code block or table up to min(720px, 55vw). Tables
-     that still do not fit scroll inside their own box, and code wraps, so nothing
-     is ever cut off at the panel's edge. A bottom sheet is already full width. */
-  function fitDrawer(D) {
-    var el = D.el, body = D.body;
+  /* The panel never covers the drawing. With room it docks on the right and the page
+     narrows beside it; without, it docks at the foot and the page scrolls the box above
+     it. Its width does not follow its content, so going from box to box moves nothing.
+     In a page that is not ours (an embed) it only overlays: the host's layout is its own. */
+  var DOCK_AT = 1240, NARROWEST = 400, WIDEST = 980;
+  function panelUi() { var p = uiAll().panel; return p && typeof p === 'object' ? p : {}; }
+  function size(w, wide) { uiAll().panel = { w: w, wide: wide }; dock(); }      // replaced, never deleted: a merge is a union
+  function panelW() {
+    var u = panelUi(), vw = window.innerWidth, own = u.w > 0 || u.wide;
+    return Math.round(Math.max(NARROWEST, Math.min(u.w > 0 ? u.w : vw * (u.wide ? 0.56 : 0.34), own ? Math.min(WIDEST, vw - 460) : 560)));
+  }
+  function dock(fig, g, flip) {
+    var D = DR, o = D.owner, vw = window.innerWidth, vh = window.innerHeight, side = D.side || (vw >= DOCK_AT ? 'right' : 'bottom'), B = document.body;
+    fig = fig || (o && o.fig); g = g || (o && o.mark && o.mark());
+    if (!fig) return;
+    var r0 = fig.getBoundingClientRect(), b0 = g && g.getBoundingClientRect();
+    D.el.setAttribute('data-side', side);
+    if (side === 'right') D.el.style.setProperty('--dr-w', panelW() + 'px'); else D.el.style.removeProperty('--dr-w');
+    if (window.FLOW) {
+      B.style.maxWidth = B.style.paddingBottom = ''; HTMLEL.style.removeProperty('--fv-dock'); HTMLEL.classList.remove('fv-docked');
+      if (side === 'right') {
+        var room = HTMLEL.clientWidth - panelW();
+        if (B.getBoundingClientRect().right > room) B.style.maxWidth = room + 'px';
+        HTMLEL.style.setProperty('--fv-dock', panelW() + 'px'); HTMLEL.classList.add('fv-docked');
+      } else B.style.paddingBottom = (D.el.offsetHeight + 40) + 'px';
+      if (b0) {                                   // the box you clicked stays at the height you clicked it
+        window.scrollBy(0, g.getBoundingClientRect().top - b0.top);
+        var b = g.getBoundingClientRect(), foot = vh - 18 - (side === 'right' ? 0 : D.el.offsetHeight);
+        if (b.bottom > foot) window.scrollBy(0, b.bottom - foot + 14); else if (b.top < 18) window.scrollBy(0, b.top - 60);
+        var hs = $('.fv-scroll', fig), hr = hs && hs.getBoundingClientRect();
+        if (hs && (b.left < hr.left || b.right > hr.right)) hs.scrollLeft += b.left + b.width / 2 - hr.left - hr.width / 2;
+      }
+      D.put = window.scrollY;
+      var r1 = fig.getBoundingClientRect();
+      if (flip && r1.width && Math.abs(r1.width - r0.width) > 2 && fig.animate) {
+        fig.style.transformOrigin = '0 0';
+        fig.animate([{ transform: 'translate(' + (r0.left - r1.left) + 'px,' + (r0.top - r1.top) + 'px) scale(' + r0.width / r1.width + ')' }, { transform: 'none' }],
+          { duration: 240, easing: 'cubic-bezier(.32,.72,0,1)' });
+      }
+    }
+  }
+  function undock(o, g) {
+    if (!window.FLOW) return;
+    var fig = o && o.fig, at = g && g.getBoundingClientRect().height ? g : fig, y0 = at && at.getBoundingClientRect().top, y = window.scrollY, B = document.body;
+    B.style.maxWidth = B.style.paddingBottom = ''; HTMLEL.style.removeProperty('--fv-dock'); HTMLEL.classList.remove('fv-docked');
+    if (Math.abs(y - DR.put) < 2) window.scrollTo(0, DR.home);        // nobody scrolled: back exactly where it was
+    else if (at) window.scrollBy(0, at.getBoundingClientRect().top - y0);
+  }
+  function grip(k) {
+    k.addEventListener('pointerdown', function (ev) {
+      if (ev.button) return;
+      ev.preventDefault(); k.setPointerCapture(ev.pointerId); DR.el.classList.add('sizing');
+      function mv(e) { size(Math.max(NARROWEST, Math.min(WIDEST, window.innerWidth - e.clientX)), false); }
+      function up() { k.removeEventListener('pointermove', mv); k.removeEventListener('pointerup', up); k.removeEventListener('pointercancel', up); DR.el.classList.remove('sizing'); save(); }
+      k.addEventListener('pointermove', mv); k.addEventListener('pointerup', up); k.addEventListener('pointercancel', up);
+    });
+    k.addEventListener('dblclick', function () { size(0, false); save(); });
+  }
+  function wrapTables(body) {
     $$('table', body).forEach(function (t) {
       if (t.parentNode && t.parentNode.classList && t.parentNode.classList.contains('dr-tscroll')) return;
       var w = document.createElement('div');
@@ -434,30 +526,8 @@
       t.parentNode.insertBefore(w, t);
       w.appendChild(t);
     });
-    el.style.removeProperty('--dr-w');
-    if (window.matchMedia('(max-width: 760px)').matches) return;
-    var cs = window.getComputedStyle(body);
-    var avail = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    var need = 0;
-    $$('pre', body).forEach(function (p) {
-      var box = p.closest('.cmd') || p, old = p.style.whiteSpace;
-      p.style.whiteSpace = 'pre';                               // its natural, unwrapped width
-      need = Math.max(need, p.scrollWidth + (box.offsetWidth - p.clientWidth));
-      p.style.whiteSpace = old;
-    });
-    $$('table', body).forEach(function (t) {
-      var old = t.style.width;
-      t.style.width = 'max-content';                            // comfortable, not one sentence per cell
-      need = Math.max(need, Math.min(t.offsetWidth, 680));
-      t.style.width = old;
-    });
-    if (need <= avail + 1) return;
-    var now = el.getBoundingClientRect().width;
-    var cap = Math.min(720, window.innerWidth * 0.55);
-    var w = Math.min(cap, now + (need - avail) + 2);
-    if (w > now) el.style.setProperty('--dr-w', Math.round(w) + 'px');
   }
-  window.addEventListener('resize', function () { if (DR && DR.owner) fitDrawer(DR); });
+  window.addEventListener('resize', function () { if (DR && DR.owner) dock(); });
   var toastEl = null, toastT = null;
   function toast(msg) {
     if (!toastEl) {
@@ -611,7 +681,7 @@
     (spec.nodes || []).forEach(function (x) {
       var t = el('text', { class: 'lbl' }, g);
       t.textContent = x.label || '';
-      if (t.getComputedTextLength() > LABEL_ROOM + 1) out.push(x.id + ' "' + (x.label || '') + '"');
+      if (t.getComputedTextLength() > roomOf(x) + 1) out.push(x.id + ' "' + (x.label || '') + '"');
     });
     g.remove();
     return out;
@@ -898,9 +968,9 @@
         class: 'node k-' + (KIND[n.kind] ? n.kind : 'service') + (n.ghost ? ' ghost' : '') + (n.tech ? ' has-tech' : '') +
           (nr ? ' r-' + nr : '') + (ns ? ' st-' + ns : ''),
         'data-node': n.id, tabindex: 0, role: 'button',
-        'aria-label': (n.label || n.id) + (ns ? '. ' + STATUS[ns].word : '') + (n.peek ? '. ' + n.peek : '')
+        'aria-label': (n.label || n.id) + (ns ? '. ' + STATUS[ns].word : '') + (holdsOf(n).length ? '. ' + holdsOf(n).length + ' inside' : '') + (n.peek ? '. ' + n.peek : '')
       }, S.layer.nodes);
-      el('rect', { class: 'shape', x: b.x, y: b.y, width: b.w, height: b.h, rx: 12 }, g);
+      outline(g, shapeOf(n), b);
       /* the icon and the label travel as one group, centred in the box; with the Labels
          layer on, the group slides to centre on the wider of the label and the tech line */
       var cg = el('g', { class: 'cnt' }, g);
@@ -908,12 +978,12 @@
       var lg = el('g', { class: 'lblg' }, cg);
       var t = el('text', { class: 'lbl', y: b.cy + 4.5 }, lg);
       t.textContent = n.label || n.id;
-      fit(t, LABEL_ROOM);
+      fit(t, roomOf(n));
       var lw = textW(t), tw = 0, tt = null;
       if (n.tech) {
         tt = el('text', { class: 'tech', y: b.cy + 14 }, cg);
         tt.textContent = n.tech;
-        fit(tt, LABEL_ROOM);
+        fit(tt, roomOf(n));
         tw = textW(tt);
       }
       var x0 = b.cx - (ICON + IGAP + lw) / 2, x1 = b.cx - (ICON + IGAP + Math.max(lw, tw)) / 2;
@@ -952,6 +1022,15 @@
         stx.setAttribute('x', f(sx1 - sw / 2));
         S.obs.push({ x: sx1 - sw, y: b.y + b.h - 8, w: sw, h: 16 });
         var st0 = el('title', {}, sg2); st0.textContent = STATUS[ns].word;
+      }
+      var inside = holdsOf(n).length;
+      if (inside) {
+        var hg = el('g', { class: 'nstat nholds' }, g), hr = el('rect', { y: f(b.y + b.h - 8), height: 16, rx: 8, x: f(b.x + 12) }, hg);
+        var ht = el('text', { y: f(b.y + b.h + 0.5), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, hg);
+        ht.textContent = inside + ' INSIDE';
+        var hw = (ht.getComputedTextLength() || 52) + 15;
+        hr.setAttribute('width', f(hw)); ht.setAttribute('x', f(b.x + 12 + hw / 2));
+        S.obs.push({ x: b.x + 12, y: b.y + b.h - 8, w: hw, h: 16 });
       }
       S.nref[n.id] = { g: g, b: b };
       wireHover(g, 'node', n.id, g);
@@ -1075,6 +1154,13 @@
         rows.push('<svg viewBox="0 0 44 14"><g class="nstat s-' + s0 + '"><rect x="0.5" y="1" width="43" height="12" rx="3.5"/>' +
           '<text x="22" y="7.4" text-anchor="middle" dominant-baseline="central">' + STATUS[s0].tag + '</text></g></svg><span>' + STATUS[s0].word + '</span>');
       });
+      Object.keys(SHAPE).forEach(function (k) {
+        if (!(sp.nodes || []).some(function (n) { return shapeOf(n) === k; })) return;
+        var g = el('g', { class: 'node keyshape' }); outline(g, k, { x: 3, y: 3, w: 104, h: 40 });
+        rows.push('<svg viewBox="0 0 110 46">' + g.outerHTML + '</svg><span>' + SHAPE[k] + '</span>');
+      });
+      if ((sp.nodes || []).some(function (n) { return holdsOf(n).length; })) rows.push('<svg viewBox="0 0 44 14"><g class="nstat nholds"><rect x="0.5" y="1" width="43" height="12" rx="6"/>' +
+        '<text x="22" y="7.4" text-anchor="middle" dominant-baseline="central">3 INSIDE</text></g></svg><span>How many things it holds; click the box to read them</span>');
       R.key.innerHTML = rows.join('');
     }
     function renderBadges() {
@@ -1487,9 +1573,9 @@
     /* ── hover: dim what a box does not touch, and peek ──────────────────── */
     var hovT, peekT, warmT, warm = false;
     function wireHover(target, type, id, g) {
-      target.addEventListener('pointerenter', function (ev) { if (ev.pointerType !== 'touch') hoverOn(type, id, g); });
+      target.addEventListener('pointerenter', function (ev) { if (ev.pointerType !== 'touch' && !unmoved(ev)) hoverOn(type, id, g); });
       target.addEventListener('pointerleave', hoverOff);
-      target.addEventListener('click', function (ev) { ev.stopPropagation(); hoverOff(); activate(type, id); });
+      target.addEventListener('click', function (ev) { ev.stopPropagation(); hoverOff(); activate(type, id, ev); });
       if (type === 'node') {
         g.addEventListener('keydown', function (ev) {
           if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); activate(type, id); }
@@ -1498,18 +1584,19 @@
         g.addEventListener('blur', hoverOff);
       }
     }
-    function activate(type, id) {
+    function activate(type, id, ev) {
       active = self;
       var n = type === 'node' && S.nodes[id];
       if (n && n.ghost && S.seg) { leaveSegment(n.ghost); return; }
       toggleDrawer(type, id);
+      if (DR && DR.owner === self) { DR.at = ev && ev.detail ? { x: ev.clientX, y: ev.clientY } : null; hoverOff(); }
     }
     /* the drawer already shows this element: a second click closes it, so nobody hunts for the ✕ */
     function shows(type, id) {
       return !!(DR && DR.owner === self && DR.what && DR.what.type === type && DR.what.id === id && DR.el.classList.contains('on'));
     }
     function toggleDrawer(type, id) { if (shows(type, id)) closeDrawer(); else openDrawer(type, id); }
-    function hoverOn(type, id, g) {
+    function hoverOn(type, id, g, quiet) {
       clearTimeout(hovT);
       var svg = g.ownerSVGElement;
       hovT = setTimeout(function () {
@@ -1534,7 +1621,7 @@
             .forEach(function (x) { x.classList.add('near'); });
         });
       }, 60);
-      showPeek(type, id, g);
+      if (!quiet) showPeek(type, id, g);
     }
     function hoverOff() {
       clearTimeout(hovT);
@@ -1569,7 +1656,7 @@
       if (type === 'node') {
         var n = S.nodes[id]; if (!n) return false;
         k = n.ghost ? 'var(--dim2)' : kindVar(n.kind);
-        html = '<div class="pk">' + esc(n.ghost ? 'In the whole system' : (KIND_NAME[n.kind] || 'Box')) +
+        html = '<div class="pk">' + esc(n.ghost ? 'In the whole system' : typeOf(n)) +
           (n.tech ? ' · ' + esc(n.tech) : '') + '</div><h4>' + esc(n.label || id) + statusTag(n) + '</h4>' +
           (resultOf(n) ? '<div class="res r-' + resultOf(n) + '">' + RES[resultOf(n)].glyph + ' ' + esc(RES[resultOf(n)].word) + '</div>' : '') +
           '<p>' + esc(n.peek || '') + '</p>' +
@@ -1631,21 +1718,27 @@
       c.removeAttribute('data-for');
       return c;
     }
-    function openDrawer(type, id) {
-      var D = drawer();
-      if (DR.owner && DR.owner !== self) DR.owner.select(null);
-      D.body.innerHTML = ''; D.ico.innerHTML = ''; D.ico.className = 'dr-ico';
+    function openDrawer(type, id, back) {
+      var D = drawer(), was = D.owner === self && D.what, fresh = !D.owner;
+      if (DR.owner && DR.owner !== self) { DR.owner.select(null); D.trail = []; }
+      if (!back) { if (was && D.hop) D.trail.push(was); else D.trail = []; }
+      D.hop = false;
+      D.body.innerHTML = ''; D.ft.innerHTML = ''; D.ico.innerHTML = ''; D.ico.className = 'dr-ico';
+      D.body.className = 'dr-body'; D.tech.textContent = '';
       D.ico.style.removeProperty('--k'); D.kind.style.removeProperty('--k');
       D.el.style.setProperty('--flow', 'var(--' + tone(S.flow) + ')');
       select(type, id);
       if (type === 'node') nodeDrawer(S.nodes[id], D);
       else if (type === 'edge') edgeDrawer(S.edges[id], D);
       else stepDrawer(id, D);
-      fitDrawer(D);
+      wrapTables(D.body);
+      var dep = $('.dr-dep', D.body); D.body.classList.toggle('two', !!(dep || $('.dr-con', D.body)));
+      D.back.hidden = !D.trail.length;
       D.el.classList.add('on'); D.el.setAttribute('aria-hidden', 'false');
-      D.scrim.classList.add('on');
       D.body.scrollTop = 0;
       D.owner = self; D.what = { type: type, id: id };
+      if (fresh) D.home = window.scrollY;
+      if (S.view === 'map') dock(fig, self.mark(), fresh && !still() && !S.trying); else dock(fig, null, false);
     }
     function select(type, id) {
       $$('.sel', R.map).forEach(function (x) { x.classList.remove('sel'); });
@@ -1678,41 +1771,106 @@
         });
       }
     }
+    /* a fact that is a number reads as a number: "p99 200 ms" -> 200 ms over p99 */
+    function stat(x) {
+      var m = /^([~<>≤≥]?\s?[$€£]?\d[\d.,:]*\s?(?:ms|s|min|h|%|k|K|M|GB|MB|KB|TB|x|×)?)(?=\s|$)\s*(.*)$/.exec(x) ||
+              /^(.*?)\s·?\s?(\d[\d.,:]*\s?(?:ms|s|min|h|%|GB|MB|KB|TB))$/.exec(x);
+      if (!m) return '<div class="w">' + esc(x) + '</div>';
+      var lead = /^[~<>≤≥$€£\d]/.test(m[1]), big = lead ? m[1] : m[2], small = (lead ? m[2] : m[1]).replace(/^[·\s]+|[·\s]+$/g, '');
+      return '<div><b>' + esc(big.trim()) + '</b>' + (small ? '<span>' + esc(small) + '</span>' : '') + '</div>';
+    }
+    function stats(list) { return list && list.length ? '<div class="dr-stats">' + list.map(stat).join('') + '</div>' : ''; }
+    function zoneOf(n) {
+      return (S.spec.zones || []).filter(function (z) {
+        return n.at && z.label && n.at[0] >= z.cols[0] && n.at[0] <= z.cols[1] && n.at[1] >= z.rows[0] && n.at[1] <= z.rows[1]; })[0];
+    }
+    function tile(id, cls) {
+      var n = S.nodes[id] || { id: id };
+      return '<span class="dr-tile k-' + (KIND[n.kind] ? n.kind : 'service') + (cls ? ' ' + cls : '') + '">' + icon(n.icon || 'service') + '</span>';
+    }
+    function wire(e) {
+      return '<svg class="dr-wire" viewBox="0 0 26 8" aria-hidden="true"><path d="M1 4H20" stroke-dasharray="' + (e.mode === 'async' ? '.1 4' : '4 3') +
+        '"/><path d="M19 1l4 3-4 3" fill="none"/></svg>';
+    }
+    /* what the drawing already knows and the old drawer never said: who this box talks to,
+       over what, and why. A row lights its line; a press moves the panel to that box. */
+    function connections(n, D) {
+      var g = { in: [], out: [], both: [] };
+      S.spec.edges.forEach(function (e) {
+        if (e.from !== n.id && e.to !== n.id) return;
+        g[e.both ? 'both' : e.to === n.id ? 'in' : 'out'].push(e);
+      });
+      if (!g.in.length && !g.out.length && !g.both.length) return;
+      var tight = !!depth(scope(n.id)), box = h('section', 'dr-con' + (tight ? ' tight' : ''), null, D.body);
+      [['in', 'Comes in'], ['out', 'Goes out'], ['both', 'Both ways']].forEach(function (k) {
+        if (!g[k[0]].length) return;
+        h('h3', null, k[1] + ' <i>' + g[k[0]].length + '</i>', box);
+        var ul = h('ul', 'dr-links', null, box);
+        g[k[0]].forEach(function (e) {
+          var o = e.from === n.id ? e.to : e.from, on = S.nodes[o] || {}, r = resultOf(e);
+          var li = h('li', null, '<button type="button">' + tile(o) + '<span class="t"><b>' + esc(on.label || o) + '</b>' +
+            (e.label || e.ms ? '<em>' + wire(e) + esc([e.label, e.ms].filter(Boolean).join(' · ')) + '</em>' : '') +
+            (r ? '<em class="r-' + r + '">' + RES[r].glyph + ' ' + esc(RES[r].word) + '</em>' : '') +
+            (e.peek && !tight ? '<span class="p">' + esc(e.peek) + '</span>' : '') + '</span></button>', ul);
+          var b = $('button', li);
+          b.addEventListener('click', function () { hoverOff(); D.hop = true; openDrawer('node', o); });
+          b.addEventListener('pointerenter', function () { if (S.view === 'map' && S.eref[e.id]) hoverOn('edge', e.id, S.eref[e.id].set, !tight); });
+          b.addEventListener('pointerleave', hoverOff);
+          if (depth(scope('edge:' + e.id))) {
+            var m = h('button', 'dr-more', 'more', li); m.type = 'button';
+            m.addEventListener('click', function () { hoverOff(); D.hop = true; openDrawer('edge', e.id); });
+          }
+        });
+      });
+    }
+    function details(key, D) {
+      var dp = depth(scope(key)); if (!dp) return;
+      var s = h('section', 'dr-dep', null, D.body);
+      if (!$('h3', dp)) h('h3', null, 'Details', s);
+      s.appendChild(dp);
+    }
     function nodeDrawer(n, D) {
-      var kv = n.ghost ? 'var(--dim2)' : kindVar(n.kind);
+      var kv = n.ghost ? 'var(--dim2)' : kindVar(n.kind), z = zoneOf(n);
       D.ico.style.setProperty('--k', kv); D.kind.style.setProperty('--k', kv);
       D.ico.className = 'dr-ico illus k-' + (KIND[n.kind] ? n.kind : 'service');
       D.ico.innerHTML = icon(n.icon || 'service');
-      D.kind.textContent = (n.ghost ? 'In the whole system' : (KIND_NAME[n.kind] || 'Box')) + (n.tech ? ' · ' + n.tech : '');
-      D.title.textContent = n.label || n.id;
-      add(D.body, '<p class="lead">' + esc(n.peek || '') + '</p>');
-      if (statusOf(n)) add(D.body, '<p class="fv-stline">' + statusTag(n).trim() + ' ' + esc(STATUS[statusOf(n)].word) + '.</p>');
-      if (resultOf(n)) add(D.body, resBox(resultOf(n)));
-      if (n.facts && n.facts.length) add(D.body, '<div class="facts-grid">' + n.facts.map(function (x) {
-        return '<div>' + esc(x) + '</div>'; }).join('') + '</div>');
-      stepsTouching(function (st) { return (st.path || []).indexOf(n.id) >= 0; }, D.body);
-      var dp = depth(scope(n.id)); if (dp) D.body.appendChild(dp);
+      D.kind.innerHTML = esc(n.ghost ? 'In the whole system' : typeOf(n)) + (z ? '<span>' + esc(z.label) + '</span>' : '');
+      D.title.innerHTML = esc(n.label || n.id) + statusTag(n);
+      var sum = h('section', 'dr-sum', '<p class="lead">' + esc(n.peek || '') + '</p>' + stats(n.facts), D.body);
+      D.tech.textContent = n.tech || '';
+      if (resultOf(n)) add(sum, resBox(resultOf(n)));
       if (n.segment && !n.ghost && ROOT.segments && ROOT.segments[n.segment]) {
-        var b = add(D.body, '<button class="segbtn" type="button">' + icon('zoom') + '<span>Open the inside of ' + esc(n.label || n.id) +
+        var b = add(sum, '<button class="segbtn" type="button">' + icon('zoom') + '<span>Open the inside of ' + esc(n.label || n.id) +
           '<small>' + esc(ROOT.segments[n.segment].title || '') + '</small></span></button>');
         $('button', b).addEventListener('click', function () { openSegment(n.segment, n.id); });
       }
-      D.body.appendChild(noteBox('node:' + n.id));
+      var inside = holdsOf(n);
+      if (inside.length) add(sum, '<h3>Inside <i>' + inside.length + '</i></h3><ul class="dr-holds">' +
+        inside.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>');
+      connections(n, D);
+      details(n.id, D);
+      var fl = h('section', 'dr-flow', null, null);
+      stepsTouching(function (st) { return (st.path || []).indexOf(n.id) >= 0; }, fl);
+      if (fl.childNodes.length) D.body.appendChild(fl);
+      D.ft.appendChild(noteBox('node:' + n.id));
     }
     function edgeDrawer(e, D) {
       var kv = e.mode === 'async' ? 'var(--stream)' : 'var(--f1)';
       D.ico.style.setProperty('--k', kv); D.kind.style.setProperty('--k', kv);
       D.ico.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="' +
         (e.mode === 'async' ? '.1 4.2' : '4 3') + '"/><path d="M15 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      D.kind.textContent = (e.mode === 'async' ? 'Asynchronous message' : 'Synchronous call') + (e.both ? ' · both ways' : '');
-      D.title.textContent = ((S.nodes[e.from] || {}).label || e.from) + (e.both ? ' ⇄ ' : ' → ') + ((S.nodes[e.to] || {}).label || e.to);
-      add(D.body, '<p class="lead">' + esc(e.peek || '') + '</p>');
-      if (resultOf(e)) add(D.body, resBox(resultOf(e)));
-      var facts = [e.label, e.ms].filter(Boolean);
-      if (facts.length) add(D.body, '<div class="facts-grid">' + facts.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join('') + '</div>');
-      stepsTouching(function (st) { return hops(st).some(function (hp) { return hp.edge === e && hp.walked; }); }, D.body);
-      var dp = depth(scope('edge:' + e.id)); if (dp) D.body.appendChild(dp);
-      D.body.appendChild(noteBox('edge:' + e.id));
+      D.kind.textContent = (e.mode === 'async' ? 'Message: nobody waits' : 'Call: the sender waits') + (e.both ? ' · both ways' : '');
+      D.title.textContent = e.label || 'Connection';
+      var sum = h('section', 'dr-sum', '<div class="dr-ends"><button type="button" data-n="' + esc(e.from) + '">' + tile(e.from) + '<b>' + esc((S.nodes[e.from] || {}).label || e.from) + '</b></button>' +
+        '<span class="mid">' + (e.both ? '⇄' : '→') + '</span><button type="button" data-n="' + esc(e.to) + '">' + tile(e.to) + '<b>' + esc((S.nodes[e.to] || {}).label || e.to) + '</b></button></div>' +
+        '<p class="lead">' + esc(e.peek || '') + '</p>' + stats(e.ms ? [e.ms] : []), D.body);
+      $$('[data-n]', sum).forEach(function (b) { b.addEventListener('click', function () { D.hop = true; openDrawer('node', b.getAttribute('data-n')); }); });
+      if (resultOf(e)) add(sum, resBox(resultOf(e)));
+      var fl = h('section', 'dr-flow', null, null);
+      stepsTouching(function (st) { return hops(st).some(function (hp) { return hp.edge === e && hp.walked; }); }, fl);
+      if (fl.childNodes.length) D.body.appendChild(fl);
+      details('edge:' + e.id, D);
+      D.ft.appendChild(noteBox('edge:' + e.id));
     }
     function stepDrawer(si, D) {
       var fl = flow(), st = fl.steps[si];
@@ -1723,30 +1881,33 @@
       D.ico.innerHTML = '<b>' + (si + 1) + '</b>';
       D.kind.textContent = 'Step ' + (si + 1) + ' of ' + fl.steps.length + ' · ' + (rr ? RES[rr].step.split(':')[0] : (fl.label || ''));
       D.title.textContent = st.msg || 'Step ' + (si + 1);
-      add(D.body, '<p class="lead">' + esc(st.say || '') + '</p>');
-      if (rr) add(D.body, resBox(rr));
-      add(D.body, '<h3>Route</h3><p class="route">' + (st.path || []).map(function (id) {
-        return esc(S.nodes[id] ? S.nodes[id].label : id); }).join(' <span class="arr">→</span> ') + '</p>');
-      var dp = depth(scope('step:' + st.id)); if (dp) D.body.appendChild(dp);
-      var nav = add(D.body, '<div class="stepnav"><button class="fv-btn" type="button" data-go="-1"' + (si ? '' : ' disabled') +
-        '>‹ Previous step</button><button class="fv-btn" type="button" data-go="1"' + (si < fl.steps.length - 1 ? '' : ' disabled') +
-        '>Next step ›</button></div>');
+      var sum = h('section', 'dr-sum', '<div class="dr-ends">' + (st.path || []).map(function (id) {
+        return '<button type="button" data-n="' + esc(id) + '">' + tile(id) + '<b>' + esc((S.nodes[id] || {}).label || id) + '</b></button>'; }).join('<span class="mid">→</span>') + '</div>' +
+        '<p class="lead">' + esc(st.say || '') + '</p>', D.body);
+      $$('[data-n]', sum).forEach(function (b) { b.addEventListener('click', function () { rest(); D.hop = false; openDrawer('node', b.getAttribute('data-n')); }); });
+      if (rr) add(sum, resBox(rr));
+      details('step:' + st.id, D);
+      var nav = h('div', 'stepnav', '<button class="fv-btn" type="button" data-go="-1"' + (si ? '' : ' disabled') +
+        '>‹ Previous</button><button class="fv-btn" type="button" data-go="1"' + (si < fl.steps.length - 1 ? '' : ' disabled') +
+        '>Next ›</button>', D.ft);
       $$('[data-go]', nav).forEach(function (b) {
         b.addEventListener('click', function () {
           var to = si + (+b.getAttribute('data-go'));
           if (to >= 0 && to < fl.steps.length) { goStep(to); openDrawer('step', to); }
         });
       });
-      D.body.appendChild(noteBox('step:' + st.id));
+      D.ft.appendChild(noteBox('step:' + st.id));
     }
     /* the drawing is an input device too: a note per element, keyed by its id */
     function noteBox(key) {
       var full = noteKey(key), wrap = h('div', 'notebox');
-      wrap.innerHTML = '<h3>Note for the agent</h3><textarea id="fvnote-' + full.replace(/[^\w-]/g, '_') +
+      wrap.innerHTML = '<button class="dr-note" type="button"><i>+</i><span>Note for the agent</span></button><div class="nb"><textarea id="fvnote-' + full.replace(/[^\w-]/g, '_') +
         '" placeholder="Wrong, missing or unclear? Say so here."></textarea><div class="row"><span>' + esc(full) +
-        '</span><button class="fv-btn" type="button">copy all notes</button></div>';
+        '</span><button class="fv-btn" type="button">copy all notes</button></div></div>';
       var ta = $('textarea', wrap);
       ta.value = noteText(notes()[full]);
+      wrap.classList.toggle('open', !!ta.value.trim());
+      $('.dr-note', wrap).addEventListener('click', function () { if (wrap.classList.toggle('open')) ta.focus(); });
       ta.addEventListener('input', function () {
         if (ta.value.trim()) notes()[full] = { text: ta.value, at: new Date().toISOString() };
         else delete notes()[full];
@@ -1954,13 +2115,14 @@
       return Object.keys(out).map(function (id) { return id + ' ' + Object.keys(out[id]).join(', '); });
     }
     function gestures(add, pre) {
-      var D = drawer(), pk = R.peek, sc = $('.fv-scroll', R.viewMap), cut = [], dead = [], stay = [], tried = 0, shut = [], hid = [];
+      var D = drawer(), pk = R.peek, sc = $('.fv-scroll', R.viewMap), cut = [], dead = [], stay = [], under = [], lost = [], tried = 0, shut = [], hid = [];
       var v0 = S.view, k0 = R.key.hidden, a0 = active, x0 = window.scrollX, y0 = window.scrollY, sl0 = sc ? sc.scrollLeft : 0;
       for (var p = fig.parentElement; p; p = p.parentElement) {     // a drawing in a closed row is opened to be tried
         if (p.tagName === 'DETAILS' && !p.open) { p.open = true; shut.push(p); }
       }
       if (v0 !== 'map') setView('map', true);
       R.key.hidden = true;                                          // at rest: the Key is a layer the human turns on
+      S.trying = true;
       pk.style.transition = D.el.style.transition = 'none';         // measured where they land, not mid-slide
       var shown = !!R.map.getBoundingClientRect().width;
       if (shown) {
@@ -1978,7 +2140,20 @@
           else if (!top || !D.el.contains(top)) dead.push(id + ' (drawer under ' + what(top) + ')');
           else {
             // the same box again closes it; a box the drawer now covers is closed by the canvas or Esc instead
+            s = svgToScreen(R.map, b.cx, b.cy);                    // where the box is now: the page made room
             var again = document.elementFromPoint(s.x, s.y);
+            if (!again || D.el.contains(again)) under.push(id + ' (panel at the ' + (D.el.getAttribute('data-side') === 'right' ? 'side' : 'foot') + ')');
+            if (window.FLOW && !D.side && D.el.getAttribute('data-side') === 'right') {      // and where a narrower window puts it
+              ['#flowPill', '.filep', '.todo-quick'].forEach(function (q) {     // the page's own floating controls moved in too
+                var c = $(q), was = c && c.hidden; if (!c || lost.indexOf(q) >= 0) return;
+                c.hidden = false; if (c.getBoundingClientRect().right > dr.left + 1) lost.push(q); c.hidden = was;
+              });
+              D.side = 'bottom'; dock();
+              var s1 = svgToScreen(R.map, b.cx, b.cy), low = document.elementFromPoint(s1.x, s1.y);
+              if (!low || D.el.contains(low)) under.push(id + ' (panel at the foot)');
+              D.side = null; dock();
+              s = svgToScreen(R.map, b.cx, b.cy); again = document.elementFromPoint(s.x, s.y);
+            }
             if (again && g.contains(again) && !again.closest('.seg')) {
               tried++;
               again.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: s.x, clientY: s.y }));
@@ -1995,7 +2170,7 @@
         hid = chipsCovered();
       }
       void D.el.offsetWidth;                                        // the closes land before the slides come back
-      pk.style.transition = D.el.style.transition = '';
+      pk.style.transition = D.el.style.transition = ''; S.trying = false;
       R.key.hidden = k0;
       if (v0 !== 'map') setView(v0, true);
       shut.forEach(function (d) { d.open = false; });
@@ -2004,6 +2179,8 @@
       active = a0;
       add(pre + 'peeks cut off', !shown ? 'not on screen' : cut.length ? cut.length + ' (' + cut.join('; ') + ')' : 0, '0', !cut.length);
       add(pre + 'clicks that open no drawer', !shown ? 'not on screen' : dead.length ? dead.length + ' (' + dead.join('; ') + ')' : 0, '0', !dead.length);
+      add(pre + 'boxes covered by their own click', !shown ? 'not on screen' : under.length ? under.length + ' (' + under.join('; ') + ')' : 0, '0', !under.length);
+      add(pre + 'page controls covered by the panel', !shown ? 'not on screen' : lost.length ? lost.length + ' (' + lost.join('; ') + ')' : 0, '0', !lost.length);
       add(pre + 'second clicks that keep it open', !shown ? 'not on screen' : stay.length ? stay.length + ' (' + stay.join('; ') + ')'
         : tried ? 0 : 'none tried', '0', !stay.length);
       add(pre + 'labels covered or covering', !shown ? 'not on screen' : hid.length ? hid.length + ' (' + hid.join('; ') + ')' : 0, '0', !hid.length);
@@ -2026,10 +2203,11 @@
       out.push('<p class="fvx-cap"><strong>' + esc(sp.title || sp.name || ID) + '</strong>' + (sp.lede ? ' ' + esc(sp.lede) : '') + '</p>');
       (sp.nodes || []).forEach(function (n) {
         if (n.ghost) return;
-        out.push('<details><summary><strong>' + esc(n.label || n.id) + '</strong> · ' + esc(KIND_NAME[n.kind] || 'Box') +
+        out.push('<details><summary><strong>' + esc(n.label || n.id) + '</strong> · ' + esc(typeOf(n)) +
           (n.tech ? ' · ' + esc(n.tech) : '') + (statusOf(n) ? ' · ' + STATUS[statusOf(n)].tag.toLowerCase() : '') + resWords(n) + '</summary>');
         if (n.peek) out.push('<p>' + esc(n.peek) + '</p>');
         if (n.facts && n.facts.length) out.push('<ul>' + n.facts.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>');
+        if (holdsOf(n).length) out.push('<p>Inside: ' + holdsOf(n).map(esc).join(', ') + '.</p>');
         out.push(depthHtml(n.id));
         if (n.segment && sp.segments && sp.segments[n.segment]) {
           out.push('<p><em>Inside: ' + esc(sp.segments[n.segment].title || n.segment) + '.</em> The live drawing opens it.</p>');
@@ -2199,6 +2377,12 @@
     self.embedHtml = embedHtml;
     self.id = ID;
     self.select = select;
+    self.fig = fig;
+    self.open = openDrawer;
+    self.mark = function () {
+      var w = DR && DR.what; if (!w) return null;
+      return w.type === 'node' ? (S.nref[w.id] || {}).g : w.type === 'edge' ? (S.eref[w.id] || {}).hit : null;
+    };
     self.view = function () { return S.view; };
     self.hasFlows = hasFlows;
     self.stepBy = stepBy;

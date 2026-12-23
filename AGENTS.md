@@ -400,7 +400,8 @@ All exist in the stylesheet. Use the class; never write CSS.
 
 A drawing shows a whole system, or one segment of it, with its connections moving in their direction.
 The human **looks** (boxes, zones, motion), **hovers** (a one-sentence peek) and **clicks** (the drawer:
-everything you know about that box, and a note box that reaches you; the same click again closes it). You write the **spec** and the
+its summary and facts, every connection with its `peek`, your depth, and a note box that reaches you; the same
+click again closes it). You write the **spec** and the
 **depth**; the runtime lays out, routes, animates and wires the rest.
 
 **Flows are off by default.** Leave `"flows": []` unless the human asked for a walkthrough of the order of
@@ -421,10 +422,11 @@ walks each flow, one caption per step), plus a Sequence view.
 | Connection `label` · `ms` | ≤16 chars · ≤20 chars |
 | `peek` | ≤25 words, on boxes and connections |
 | `facts` | ≤3 per box, ≤24 chars each |
+| `type` · `holds` | ≤16 chars · ≤12 names of ≤24 chars |
 | Zone `label` | ≤28 chars |
 | Words on canvas at rest | ≤60 |
 | Crossings, connections through boxes, labels shrunk to fit, zone labels crossed | 0 (measured by `--browser`, which names each one) |
-| Peeks cut off, clicks that open no drawer, second clicks that keep it open, labels covered or covering | 0 (measured by `--browser`; a failure is the toolkit's, not yours: report it) |
+| Peeks cut off, clicks that open no drawer or cover their own box, second clicks that keep it open, page controls or labels covered | 0 (measured by `--browser`; a failure is the toolkit's, not yours: report it) |
 | Screens at rest | ≤2 for a drawing page |
 
 ### The spec
@@ -477,7 +479,7 @@ it. Turn Labels on and look, once, before handover.
   tool workflow` · data `db index table cache storage search queue box cubes vector` · messages `bell mail` ·
   trust `lock key shield cert alert card bank` · time `clock hourglass calendar` · documents `file docs json
   folder book checklist check` · observe `chart pulse eye git target bulb`.
-- **Optional fields**: `tech`, `facts`, `peek`, `segment`, `status` on a box; `label`, `ms`, `peek`, `both`,
+- **Optional fields**: `tech`, `facts`, `peek`, `segment`, `status`, `type`, `shape`, `holds` on a box; `label`, `ms`, `peek`, `both`,
   `route` on a connection; `msg`, `fail` on a step. `ms` feeds the **Timings** layer — leave it out where there is
   no real latency (a user clicking, a redirect the human follows).
 - **`status`**: `"new"`, `"changed"` or `"removed"` — what the change the drawing explains did to that box.
@@ -485,6 +487,10 @@ it. Turn Labels on and look, once, before handover.
   struck through), lists it in the Key, the peek, the drawer and Copy HTML, and the audit counts it: *9 of
   13 boxes: 4 new, 5 changed*. It has no hue, so it never reads as a kind or a result. A label that carries
   a typed marker (`OrderService ✱`, `(new)`) is noted: remove the marker and set `status` — no id changes.
+- **`type`**, **`shape`**, **`holds`** — for a box that is not a piece of software. `"type": "Agent"` replaces the
+  kind's name in the peek and the drawer. `"shape"` is `person`, `doc` (a file, a rule, a runbook), `gate` (a check,
+  an approval) or `store`; leave it out for a service. `"holds": ["render", "voices"]` lists contents that need no
+  box of their own: a count on the box, the names in its drawer.
 - **`mode`**: `sync` draws dashes, `async` draws slower dots. **`"both": true`** draws two lanes for
   traffic both ways — use it for publish + consume; a sync call implies its response and needs no lane.
 - **Zones** are rectangles of cells: `"cols": [first, last], "rows": [first, last]`, **both inclusive**, so
@@ -538,7 +544,7 @@ there rather than taking a screenshot yourself.
 components: tables, `div.cmd` for anything to run (paste rules apply), `div.cmd.fig` for code to read,
 `div.box`, and `figure.shot` for a picture (Figures, above), shown in the drawer. Keys: the box id,
 `edge:<id>`, `step:<id>`, and `<segment>/<key>` inside a segment. No section is required; the drawer
-always shows the peek, facts, the steps a box takes part in, and a note.
+always shows the peek, facts, every connection, the steps a box takes part in, and a note.
 
 ---
 

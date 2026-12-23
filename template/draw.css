@@ -32,8 +32,6 @@
   --i1:var(--client); --i2:var(--client-p); --i3:var(--client-l);
   --d-bar:#22B573;
   --d-sh:0 1px 2px rgba(23,32,51,.06),0 6px 18px rgba(23,32,51,.06);
-  --d-drawer-sh:-14px 0 40px rgba(10,15,29,.14);
-  --d-scrim:rgba(23,32,51,.18);
   --d-ease:cubic-bezier(.22,1,.36,1);
 }
 
@@ -52,8 +50,6 @@
   --imetal:#3A4357; --imetal2:#9AA4B8;
   --d-bar:#34D399;
   --d-sh:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.35);
-  --d-drawer-sh:-14px 0 40px rgba(0,0,0,.45);
-  --d-scrim:rgba(0,0,0,.45);
 }
 
 /* ── a drawing page · canvas (light) ──────────────────────────────────────── */
@@ -365,76 +361,130 @@
 .fv-btn:disabled{opacity:.4;cursor:default}
 .fv-btn svg{width:12px;height:12px}
 
-/* ── the drawer: layer 3, unlimited, one click away ───────────────────────── */
-.fv-scrim{position:fixed;inset:0;background:var(--d-scrim);opacity:0;pointer-events:none;
-  transition:opacity .22s;z-index:66}
-.fv-drawer{position:fixed;top:0;right:0;bottom:0;z-index:70;width:var(--dr-w,min(520px,94vw));max-width:94vw;
-  background:var(--panel);
-  color:var(--fg);border-left:1px solid var(--line);box-shadow:var(--d-drawer-sh);display:flex;flex-direction:column;
-  transform:translateX(104%);transition:transform .3s var(--d-ease),visibility 0s linear .3s;visibility:hidden;
-  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
-  font:14px/1.55 var(--f-body)}
-.fv-drawer.on{transform:none;visibility:visible;transition:transform .3s var(--d-ease),visibility 0s}
+/* ── the panel: layer 3, unlimited, one click away ────────────────────────────
+      Docked beside the drawing, or under it when there is no room beside. Four parts, always
+      in this order: summary, connections, steps, details. Two columns when it is wide. */
+.fv-drawer{position:fixed;z-index:70;background:var(--panel);color:var(--fg);display:flex;flex-direction:column;
+  font:14px/1.5 var(--f-ui);visibility:hidden;transition:transform .2s var(--d-ease),visibility 0s linear .2s;
+  padding-bottom:env(safe-area-inset-bottom,0px)}
+.fv-drawer:not(.on){pointer-events:none}
+.fv-drawer.on{transform:none;visibility:visible;transition:transform .26s cubic-bezier(.32,.72,0,1),visibility 0s}
+.fv-drawer,.fv-drawer[data-side="right"]{top:0;right:0;bottom:0;width:var(--dr-w,min(520px,94vw));max-width:94vw;transform:translateX(102%);
+  border-left:1px solid var(--line)}
+.fv-drawer[data-side="bottom"]{top:auto;left:0;right:0;bottom:0;width:auto;max-width:none;max-height:min(56vh,520px);transform:translateY(102%);
+  border-left:none;border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -10px 34px rgba(10,15,29,.13)}
+.fv-drawer.on,.fv-drawer.on[data-side]{transform:none}
+.dr-grip{position:absolute;left:-5px;top:0;bottom:0;width:10px;cursor:col-resize;touch-action:none}
+.dr-grip::after{content:"";position:absolute;left:4px;top:50%;width:3px;height:44px;margin-top:-22px;border-radius:3px;background:var(--line2);opacity:0;transition:opacity .15s}
+.dr-grip:hover::after,.fv-drawer.sizing .dr-grip::after{opacity:1}
+.fv-drawer[data-side="bottom"] .dr-grip,.fv-drawer[data-side="bottom"] .dr-wide{display:none}
 :where(.fv-drawer) button{font:inherit;color:inherit}
-.fv-drawer .dr-hd{display:flex;gap:12px;align-items:center;padding:16px 18px 14px;border-bottom:1px solid var(--line)}
-.fv-drawer .dr-ico{width:40px;height:40px;border-radius:11px;background:var(--k,var(--f1));color:var(--on-tint);
-  display:grid;place-items:center;flex:none}
-.fv-drawer .dr-ico svg{width:22px;height:22px}
-/* a box's drawer shows its icon the way the canvas does: ink on its kind */
-.fv-drawer .dr-ico.illus{background:var(--k-bg);border:2px solid var(--k);color:var(--i-ink)}
-.fv-drawer .dr-ico.illus svg{width:30px;height:30px}
-.fv-drawer .dr-ico b{font:800 17px var(--f-ui)}
-.fv-drawer .dr-kind{margin:0;font:700 10px var(--f-ui);letter-spacing:1px;text-transform:uppercase;color:var(--k,var(--dim2))}
-.fv-drawer h2{margin:1px 0 0;font:700 18px/1.2 var(--f-ui);color:var(--fg)}
-.fv-drawer .dr-x{margin-left:auto;width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--panel);
-  cursor:pointer;display:grid;place-items:center;color:var(--dim);flex:none;padding:0}
-.fv-drawer .dr-x:hover{color:var(--fg);border-color:var(--line2)}
-.fv-drawer .dr-x svg{width:16px;height:16px}
-/* one column, exactly as wide as the panel: a wide child can no longer stretch it past the edge */
-.fv-drawer .dr-body{overflow-x:hidden;overflow-y:auto;padding:16px 20px 28px;display:grid;
-  grid-template-columns:minmax(0,1fr);gap:16px;align-content:start;font-size:14px;overflow-wrap:break-word}
-.fv-drawer .dr-body>*,.fv-drawer .dr-body section>*{min-width:0}
+.fv-drawer .dr-hd{display:flex;gap:12px;align-items:center;padding:18px 20px 14px}
 .fv-drawer .dr-hd>div{min-width:0}
-.fv-drawer h2{overflow-wrap:anywhere}
+.fv-drawer .dr-ico{width:46px;height:46px;border-radius:12px;background:var(--k,var(--f1));color:var(--on-tint);display:grid;place-items:center;flex:none}
+.fv-drawer .dr-ico svg{width:24px;height:24px}
+.fv-drawer .dr-ico.illus{background:var(--k-bg);border:2px solid var(--k);color:var(--i-ink)}
+.fv-drawer .dr-ico.illus svg{width:34px;height:34px}
+.fv-drawer .dr-ico b{font:800 18px var(--f-ui);color:var(--on-tint)}
+.fv-drawer .dr-kind{margin:0;font:650 12.5px/1.3 var(--f-ui);color:var(--k,var(--dim))}
+.fv-drawer .dr-kind span{color:var(--dim2);font-weight:500}
+.fv-drawer .dr-kind span::before{content:"·";margin:0 6px}
+.fv-drawer h2{margin:1px 0 0;font:750 20px/1.2 var(--f-ui);letter-spacing:-.2px;color:var(--fg);overflow-wrap:anywhere}
+.fv-drawer h2 .fv-stag{vertical-align:3px}
+.fv-drawer .dr-acts{margin-left:auto;display:flex;gap:4px;flex:none;align-self:flex-start}
+.fv-drawer .dr-b{width:32px;height:32px;border-radius:9px;border:none;background:none;cursor:pointer;display:grid;place-items:center;color:var(--dim2);flex:none;padding:0;
+  transition:background .12s,transform .12s}
+.fv-drawer .dr-b:hover{color:var(--fg);background:var(--panel2)}
+.fv-drawer .dr-b:active{transform:scale(.95)}
+.fv-drawer .dr-b svg{width:17px;height:17px}
+.fv-drawer .dr-back{margin:0 -4px 0 -8px}
+.fv-drawer .dr-body{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;padding:2px 20px 24px;display:grid;grid-template-columns:minmax(0,1fr);
+  gap:22px;align-content:start;font-size:14px;overflow-wrap:break-word}
+.fv-drawer .dr-body section{display:grid;gap:12px;min-width:0;align-content:start}
+.fv-drawer .dr-body section>*{min-width:0}
+.fv-drawer .dr-body p{margin:0}
+.fv-drawer .dr-body .lead{font:15.5px/1.5 var(--f-body);color:var(--fg);text-wrap:pretty}
+.fv-drawer .dr-body h3{margin:0;font:700 13px/1.3 var(--f-ui);color:var(--fg)}
+.fv-drawer .dr-body h3 i{font-style:normal;font-weight:600;color:var(--dim2);margin-left:3px}
+.fv-drawer .dr-body>section+section{border-top:1px solid var(--line);padding-top:18px}
+.fv-drawer .dr-dep :where(ul,ol){margin:0;padding-left:19px;display:grid;gap:5px}
+.fv-drawer .dr-body table{margin:0;font-size:13px}
 .fv-drawer .dr-body pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .fv-drawer .dr-body .cmd:not(.fig) pre{padding-right:48px}
 .fv-drawer .dr-tscroll{overflow-x:auto;max-width:100%}
 .fv-drawer .dr-body td code,.fv-drawer .dr-body th code{overflow-wrap:anywhere}
-.fv-drawer .dr-body p{margin:0}
-.fv-drawer .dr-body section{display:grid;gap:12px}
-.fv-drawer .dr-body .lead{font-size:14.5px;color:var(--fg)}
-.fv-drawer .dr-body h3{margin:0 0 6px;font:700 10.5px var(--f-ui);letter-spacing:1px;text-transform:uppercase;color:var(--dim2)}
-.fv-drawer .dr-body ul,.fv-drawer .dr-body ol{margin:0;padding-left:19px;display:grid;gap:5px}
-.fv-drawer .dr-body table{margin:0;font-size:13px}
-.fv-drawer .facts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
-.fv-drawer .facts-grid div{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 10px;
-  font:600 12.5px var(--f-mono);color:var(--fg)}
-.fv-drawer .steplist{list-style:none;padding:0;margin:0;gap:2px}
+.fv-drawer .dr-hd .dr-tech{margin:2px 0 0;font:500 13px/1.35 var(--f-ui);color:var(--dim)}
+.fv-drawer .dr-hd .dr-tech:empty{display:none}
+/* facts: the number is what you came for */
+.fv-drawer .dr-stats{display:flex;flex-wrap:wrap;gap:10px 26px}
+.fv-drawer .dr-stats div{display:grid;gap:1px}
+.fv-drawer .dr-stats b{font:750 21px/1.15 var(--f-ui);letter-spacing:-.3px;color:var(--fg);font-variant-numeric:tabular-nums}
+.fv-drawer .dr-stats span{font:500 12.5px/1.3 var(--f-ui);color:var(--dim)}
+.fv-drawer .dr-stats .w{align-self:end;font:600 13.5px/1.35 var(--f-ui);color:var(--fg)}
+/* connections: who, over what, why */
+.fv-drawer .dr-links li{margin:0;position:relative}
+.fv-drawer .dr-con.tight .dr-links button:not(.dr-more){align-items:center;padding:4px 8px}
+.fv-drawer .dr-con.tight .dr-tile{width:26px;height:26px;border-radius:8px}
+.fv-drawer .dr-con.tight .dr-tile svg{width:19px;height:19px}
+.fv-drawer .dr-links{list-style:none;margin:-6px -8px 0;padding:0;display:grid;gap:1px}
+.fv-drawer .dr-links button:not(.dr-more){display:flex;gap:11px;align-items:flex-start;width:100%;text-align:left;background:none;border:none;border-radius:10px;padding:8px;cursor:pointer;transition:background .12s}
+.fv-drawer .dr-links button:not(.dr-more):hover{background:var(--panel2)}
+.fv-drawer .dr-links .t{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 10px;align-items:baseline;min-width:0;flex:1}
+.fv-drawer .dr-links b{font:700 14px/1.3 var(--f-ui)}
+.fv-drawer .dr-links em{font:600 12px/1.3 var(--f-mono);font-style:normal;color:var(--dim);display:flex;gap:6px;align-items:center;min-width:0}
+.fv-drawer .dr-links em.r-pass{color:var(--ok)} .fv-drawer .dr-links em.r-fail{color:var(--bad)} .fv-drawer .dr-links em.r-error{color:var(--warn)}
+.fv-drawer .dr-links .p{grid-column:1/-1;font:13px/1.45 var(--f-body);color:var(--dim)}
+.fv-drawer .dr-wire{width:26px;height:8px;flex:none;overflow:visible}
+.fv-drawer .dr-wire path{stroke:var(--dim2);stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fv-drawer .dr-more{background:none;border:none;color:var(--f1);cursor:pointer;font:600 12.5px var(--f-ui);padding:6px 8px;position:absolute;right:0;top:2px}
+.fv-drawer .dr-tile{width:32px;height:32px;border-radius:9px;background:var(--k-bg);border:1.6px solid var(--k);color:var(--i-ink);display:grid;place-items:center;flex:none}
+.fv-drawer .dr-tile svg{width:23px;height:23px}
+.fv-drawer .dr-ends{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fv-drawer .dr-ends button{display:flex;align-items:center;gap:8px;background:none;border:none;border-radius:10px;padding:5px 9px 5px 5px;margin:0 -2px;cursor:pointer}
+.fv-drawer .dr-ends button:hover{background:var(--panel2)}
+.fv-drawer .dr-ends b{font:700 14px/1.2 var(--f-ui)}
+.fv-drawer .dr-ends .mid{color:var(--dim2);font:700 16px var(--f-ui)}
+.fv-drawer .dr-holds{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.fv-drawer .dr-holds li{font:600 12.5px/1.3 var(--f-ui);background:var(--panel2);border-radius:8px;padding:5px 10px}
+/* steps: a rail, not a padded list */
+.fv-drawer .dr-flow>div{display:grid;gap:8px}
+.fv-drawer .dr-flow .steplist{list-style:none;padding:0;margin:0 -8px;display:grid;gap:0}
 .fv-drawer .steplist li{margin:0}
-.fv-drawer .steplist button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;
-  border:1px solid transparent;border-radius:9px;padding:6px 8px;cursor:pointer;font:500 13px/1.4 var(--f-ui);color:var(--dim)}
-.fv-drawer .steplist button:hover{background:var(--panel2);border-color:var(--line);color:var(--fg)}
-.fv-drawer .steplist .num{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;
-  background:var(--fc,var(--f1));color:var(--on-tint);font:800 10.5px var(--f-ui)}
+.fv-drawer .steplist button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:none;border-radius:9px;padding:6px 8px;cursor:pointer;font:500 13.5px/1.45 var(--f-ui);color:var(--dim)}
+.fv-drawer .steplist button:hover{background:var(--panel2);color:var(--fg)}
+.fv-drawer .steplist .num{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--fc,var(--f1));color:var(--on-tint);font:800 10.5px var(--f-ui)}
 .fv-drawer .steplist .num.fail{background:var(--bad)}
 .fv-drawer .alsoin{font:500 12.5px var(--f-ui);color:var(--dim2)}
 .fv-drawer .alsoin button{background:none;border:none;color:var(--f1);cursor:pointer;font:600 12.5px var(--f-ui);padding:0 3px}
 .fv-drawer .alsoin button:hover{text-decoration:underline}
-.fv-drawer .route{font:600 13px/1.6 var(--f-ui);color:var(--fg)}
-.fv-drawer .route .arr{color:var(--dim2);padding:0 3px}
-.fv-drawer .stepnav{display:flex;justify-content:space-between;gap:8px}
-.fv-drawer .segbtn{display:flex;align-items:center;gap:10px;width:100%;cursor:pointer;text-align:left;
-  background:color-mix(in srgb,var(--stream) 8%,var(--panel));border:1px dashed color-mix(in srgb,var(--stream) 45%,transparent);
-  border-radius:12px;padding:10px 12px;font:600 13.5px var(--f-ui);color:var(--fg)}
+.fv-drawer .segbtn{display:flex;align-items:center;gap:10px;width:100%;cursor:pointer;text-align:left;background:var(--panel2);border:none;border-radius:12px;padding:10px 12px;font:650 13.5px var(--f-ui);color:var(--fg)}
 .fv-drawer .segbtn small{display:block;font:500 12px var(--f-ui);color:var(--dim)}
-.fv-drawer .segbtn:hover{border-style:solid}
 .fv-drawer .segbtn svg{width:18px;height:18px;color:var(--stream);flex:none}
-.fv-drawer .notebox textarea{width:100%;min-height:74px;resize:vertical;background:var(--sunk);color:var(--fg);
-  border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:13px/1.5 var(--f-body)}
+/* the foot: a note, and the next step when there is one */
+.fv-drawer .dr-ft{border-top:1px solid var(--line);padding:8px 14px 10px;display:grid;gap:8px}
+.fv-drawer .stepnav{display:flex;justify-content:space-between;gap:8px;padding:2px 6px 0}
+.fv-drawer .dr-note{display:inline-flex;align-items:center;gap:8px;background:none;border:none;border-radius:8px;cursor:pointer;padding:5px 8px;font:600 12.5px var(--f-ui);color:var(--dim)}
+.fv-drawer .dr-note:hover{color:var(--fg);background:var(--panel2)}
+.fv-drawer .dr-note i{width:18px;height:18px;border-radius:50%;border:1.4px solid var(--line2);display:grid;place-items:center;font:600 13px/1 var(--f-ui);transition:transform .2s var(--d-ease)}
+.fv-drawer .notebox.open .dr-note i{transform:rotate(45deg)}
+.fv-drawer .notebox .nb{display:none;padding:4px 6px 2px}
+.fv-drawer .notebox.open .nb{display:block}
+.fv-drawer .notebox textarea{width:100%;min-height:74px;resize:vertical;background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:13px/1.5 var(--f-body)}
 .fv-drawer .notebox textarea:focus{outline:none;border-color:var(--f1)}
-.fv-drawer .notebox textarea::placeholder{color:var(--dim2);opacity:.75}
-.fv-drawer .notebox .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;
-  font:500 11.5px var(--f-mono);color:var(--dim2)}
+.fv-drawer .notebox textarea::placeholder{color:var(--dim2)}
+.fv-drawer .notebox .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font:500 11.5px var(--f-mono);color:var(--dim2)}
+/* wide (dragged, widened, or docked under the drawing): the answer on the left, the depth on the right */
+.fv-drawer{container:fvpanel/inline-size}
+@container fvpanel (min-width:680px){
+  .fv-drawer .dr-body.two{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto auto 1fr;gap:20px 36px}
+  .fv-drawer .dr-body.two>section{grid-column:1;border-top:none!important;padding-top:0!important}
+  .fv-drawer .dr-body.two>.dr-dep,.fv-drawer .dr-body.two:not(:has(>.dr-dep))>.dr-con{grid-column:2;grid-row:1/span 3}
+}
+html.fv-docked .fv-map{min-width:0}
+/* what floats at the page's edge moves in with it: a new one joins this list, and the audit's own */
+html.fv-docked :is(#flowPill,.filep,.todo-quick){right:calc(var(--fv-dock) + 14px);max-width:calc(100vw - var(--fv-dock) - 28px)}
+html.fv-docked :is(.copyp,.flow-toast,.fv-toast){left:calc((100vw - var(--fv-dock))/2)}
+@media print{html.fv-docked body{max-width:none!important}}
 
 .fv-toast{position:fixed;left:50%;bottom:22px;z-index:80;transform:translate(-50%,20px);opacity:0;
   background:var(--fg);color:var(--paper);border-radius:999px;padding:7px 14px;font:600 12.5px var(--f-ui);
@@ -501,6 +551,11 @@
 .fv-drawing .node.st-removed .lbl{fill:var(--dim)}
 .fv-drawing .node .strike{stroke:var(--dim);stroke-width:1.4;stroke-linecap:round}
 .fv-key .nstat text{font-size:7px;letter-spacing:.3px}
+/* what a box holds: a count on its foot, opposite the status tag. A document's fold and a store's lid are lines only */
+.fv-drawing .nstat.nholds rect{fill:var(--paper);stroke:var(--k,var(--dim))}
+.fv-drawing .nstat.nholds text{fill:var(--fg)}
+.fv-drawing .node .shape.fold{fill:none}
+.fv-key .keyshape .shape{fill:none;stroke:var(--fg);stroke-width:4}
 .fv-stag{display:inline-block;margin-left:6px;padding:2px 5px;border:1.2px solid var(--fg);border-radius:4px;
   background:var(--fg);color:var(--paper);font:700 9.5px/1.1 var(--f-mono);letter-spacing:.6px;vertical-align:2px}
 .fv-stag.s-changed{background:transparent;color:var(--fg)}
@@ -540,7 +595,7 @@
 /* the pasted wrapper is its own card, so its text reads on any host, light or dark */
 .fvx[data-fvx]{background:var(--bg);color:var(--fg);padding:14px 16px 16px;border-radius:calc(var(--r) + 6px)}
 /* the singletons carry .fvx for its tokens only — never the wrapper's spacing */
-.fv-drawer.fvx,.fv-scrim.fvx,.fv-toast.fvx,.fv-peek.fvx{margin:0}
+.fv-drawer.fvx,.fv-toast.fvx,.fv-peek.fvx{margin:0}
 .fvx-static{display:grid;gap:12px}
 .fvx-static>svg{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:calc(var(--r) + 4px)}
 .fvx-details{display:grid;gap:6px;font:14px/1.55 var(--f-body);color:var(--fg)}
@@ -575,16 +630,12 @@
   .fv-drawing h1.fv-title{font-size:23px}
   .fv-views{margin-left:0}
   .fv-layers{margin-left:0;max-width:100%;overflow-x:auto}
-  .fv-drawer{top:auto;left:0;width:auto;max-width:none;max-height:82vh;border-left:none;border-top:1px solid var(--line);
-    border-radius:18px 18px 0 0;transform:translateY(104%)}
-  .fv-drawer.on{transform:none}
-  .fv-scrim.on{opacity:1;pointer-events:auto}
   .fv-key{bottom:auto;top:52px}
 }
 
 /* ── print: a still picture and the steps it walks ────────────────────────── */
 @media print{
-  .fv-copyhtml,.fv-copyimg,.fv-tools,.fv-views,.fv-layers,.fv-play,.fv-navs,.fv-dots,.fv-drawer,.fv-scrim,.fv-peek,.fv-key,.fv-toast,.fv-strip .fv-flow[aria-checked="false"]{display:none!important}
+  .fv-copyhtml,.fv-copyimg,.fv-tools,.fv-views,.fv-layers,.fv-play,.fv-navs,.fv-dots,.fv-drawer,.fv-peek,.fv-key,.fv-toast,.fv-strip .fv-flow[aria-checked="false"]{display:none!important}
   .fv-hd-top{padding-right:0}
   .fv-stage{box-shadow:none;break-inside:avoid}
   /* the title, the lede and the canvas are one figure: never let a page break separate them */

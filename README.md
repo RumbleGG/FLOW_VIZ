@@ -15,7 +15,7 @@ It makes two things:
   inside the system — one box per class, tagged NEW or CHANGED — and a **PR helper** explains one pull request
   to its reviewer, with every file's diff copied verbatim by `flowviz pr fill`.
 - **Drawings** — a system, or one segment of it, on a grid. The selected flow moves (dashes for calls, dots
-  for events) so you see where data goes; hover for a one-line peek, click for everything, press
+  for events) so you see where data goes; hover for a one-line peek, click for everything (the drawing stays in sight), press
   **Walk through** to watch a request travel step by step. Boxes can open into their own drawing.
 
 Three ideas carry it:

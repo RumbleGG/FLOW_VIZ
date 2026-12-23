@@ -380,13 +380,20 @@ diffs are layer 3.
 |---|---|---|
 | **Look** | boxes, zones, the selected flow in motion, step numbers | ≤12 boxes, ≤60 words on the canvas |
 | **Hover** | a peek: one sentence and up to three facts | ≤25 words |
-| **Click** | the drawer: depth sections, the steps a box takes part in, a note for the agent. The same click again closes it, as do the canvas, ✕ and Esc | unlimited |
+| **Click** | the drawer, always in this order: the summary and its numbers, what the box connects to and why, the depth section, the steps it takes part in; a note for the agent at its foot. The same click again closes it, as do the canvas, ✕ and Esc | unlimited |
 | **Play** | the flow step by step: a labelled packet and a one-sentence caption | ≤9 steps, ≤20 words each |
 
 **Flows are off by default.** A drawing without flows is boxes and connections, with no flow chips, no
 step badges and no Walk through; every connection still moves gently in its own direction. Add flows only
 when the human asks for a walkthrough of the order of events. Touch has no hover, so a tap opens the
 drawer, which also carries the peek.
+
+**The drawer never covers the box it explains.** In a window 1240 px wide or more it docks at the side and the
+page narrows beside it; in a narrower one it docks at the foot and the page scrolls the box above it. On close the
+page is back where it was. In a wiki page (§2.7) it only overlays: that layout is not ours. A row under
+**Comes in**, **Goes out** or **Both ways** lights its connection; a press goes to that box, and Back returns.
+The side drawer drags wider, up to 980 px (double-click resets; the ↤ button widens it in one press), and holds two
+columns from 680 px.
 
 ### 2.2 Caps
 
@@ -405,6 +412,8 @@ drawer, which also carries the peek.
 | Connection `label` · `ms` | ≤16 chars · ≤20 chars |
 | `peek` | ≤25 words, boxes and connections alike |
 | `facts` | ≤3 per box, ≤24 chars each |
+| Box `type` | ≤16 chars |
+| Box `holds` | ≤12 names, ≤24 chars each |
 | Zone `label` | ≤28 chars |
 | Words on canvas at rest | ≤60 — box labels plus zone labels |
 | At load | no drawer open, no layer switched on, one flow moving |
@@ -413,11 +422,13 @@ drawer, which also carries the peek.
 | Zone labels crossed by a connection | 0 — needs layout |
 | Peeks cut off | 0 — needs layout. Every box's and connection's peek must land whole inside the window, cut off by no ancestor |
 | Clicks that open no drawer | 0 — needs layout. A click at a box's middle must reach the box and open its drawer, with nothing covering either |
-| Second clicks that keep it open | 0 — needs layout. With its drawer open, a second click at the box's middle must close it. A box the open drawer covers is not tried: the canvas and Esc close it |
+| Second clicks that keep it open | 0 — needs layout. With its drawer open, a second click at the box's middle must close it |
+| Boxes covered by their own click | 0 — needs layout. With its drawer open, a box's middle must still be in sight, with the drawer at the side and at the foot |
+| Page controls covered by the panel | 0 — needs layout. The pill, the file panel and the to-do box move in beside a side drawer |
 | Labels covered or covering | 0 — needs layout. With Labels, Timings or both on, in every flow, every connection's chip must sit whole on the canvas with nothing drawn over it, and on no box, step, result mark, zone tag or other chip |
 | Screens at rest (drawing page) | ≤2 — needs layout |
 
-The last eight are measured by `?audit=1` or `flowviz audit --browser`, which names each offender — the
+The last ten are measured by `?audit=1` or `flowviz audit --browser`, which names each offender — the
 pair that crosses, the box and its label that shrank, the peek and what cut it off, the box and what
 covered it or kept its drawer open, the chip and what it is under or on; everything else is read from the spec without a browser.
 Peeks, clicks and chips are the runtime's own behaviour: a failure there is the toolkit's fault, never the
@@ -446,10 +457,13 @@ Motion carries meaning or it does not move. These meanings are fixed; a drawing 
 | Solid ink tag NEW on a box's foot | `"status": "new"` — the change being explained adds this box |
 | Outlined tag CHANGED | `"status": "changed"` — the change alters it |
 | Dashed tag REMOVED, label struck through | `"status": "removed"` — the change takes it out |
+| Outline: a pill, a folded page, a hexagon, a drum | `"shape"`: `person`, `doc`, `gate`, `store` — what sort of thing the box is |
+| Outlined count on a box's foot, *5 INSIDE* | `"holds"` — how many things the box contains; its drawer names them |
 
 A status tag has no hue, so it never reads as a kind (fill) or a result (border, corner glyph, green, red
 or amber), and the three differ in grey print by fill and stroke. It appears in the Key when the drawing
-uses it, in the peek and the drawer, in the still picture and the details of Copy HTML.
+uses it, in the peek and the drawer, in the still picture and the details of Copy HTML. A shape and a count are in
+the Key the same way. A shape says what a thing is and the kind still sets its tint: neither replaces the other.
 
 `prefers-reduced-motion` and the **Motion** switch stop the drift and the packet travel; direction is
 still carried by arrowheads, and every state stays reachable.
@@ -501,6 +515,9 @@ icons, motion, peeks, the drawer, the walkthrough, the sequence view and notes a
 | step `fail` | `true` makes the last hop fail (a designed failure path) |
 | `result` | on a box, a connection or a flow step: `pass` · `fail` · `error` — what a real run proved (§1.6) |
 | node `status` | optional: `new` · `changed` · `removed` — what the change a drawing explains did to that box. Counted by the audit (*9 of 13 boxes: 4 new, 5 changed*) and on `?audit=1`. Replaces a marker typed into a label, with no id change |
+| node `type` | optional: the word for this box in its peek and drawer, where the kind's name would mislead (`Agent`, `Runbook`, `Approval`). The tint stays the kind's |
+| node `shape` | optional: `person` · `doc` · `gate` · `store`. Left out, the box is a rounded rectangle |
+| node `holds` | optional: a list of names, for contents that need no box of their own. Contents with connections of their own are a segment (§2.6) |
 
 Routing is deterministic: a connection leaves the side of its box that faces the target and bends only in
 the gutter between cells. Straight connections own the centre of a side; bent ones fan out beside them.
@@ -511,7 +528,7 @@ the gutter between cells. Straight connections own the centre of a side; bent on
 `div.fv-depth > section[data-for="<key>"]` holds layer 3 for one element, as plain HTML (tables, code
 blocks with `data-copy` buttons, lists, a `figure.shot` — §1.3e — for a picture). Keys: `<nodeId>`,
 `edge:<edgeId>`, `step:<stepId>`, and inside a segment `<segmentId>/<key>`. A missing section is fine; the
-drawer still shows the peek, facts, steps and the note box.
+drawer still shows the peek, facts, connections, steps and the note.
 
 ### 2.6 Segments
 
@@ -564,7 +581,7 @@ Not caps — they measure the author, not the layout — and they block handover
 | spec: parses | a drawing's JSON does not parse |
 | spec: ids | a missing, malformed or duplicate id |
 | spec: references | an edge endpoint, step hop, segment, ghost or parent that does not resolve |
-| spec: vocabulary | a `kind`, `icon`, `mode`, `tone`, `tag` or `status` outside the lists above |
+| spec: vocabulary | a `kind`, `icon`, `mode`, `tone`, `tag`, `status` or `shape` outside the lists above, or a `type` or `holds` that is not words |
 | detail slot | where a `div.detail` exists: more than one, other than exactly one drawing in it, or not directly under the spine (§1.2c) |
 | spec: grid | a box outside the grid, two boxes in one cell, or a zone outside the grid |
 | spec: straight through a box | a straight connection that would pass through another box |
@@ -592,7 +609,8 @@ step below a write that takes a restore point (snapshot, backup, checkpoint, the
 says *before X* where a write above already does X (§1.3d); **order: data-after points down** — a step
 that waits on one below it; **figure: file outside the folder** — a figure named by an absolute, `~` or
 `..` path, which a rebuild elsewhere will not find (copy it into `shots/`); **figure: over 1 MB** — with
-the command that shrinks it; **boxes with a status** — *N of M boxes: …*, per canvas; **marker typed into
+the command that shrinks it; **boxes with a status** — *N of M boxes: …*, per canvas; **box field nothing reads** — a misspelled or
+unknown field on a box, which would otherwise do nothing; **marker typed into
 a label** — a `✱`, `*`, `(new)` and the like at a label's edge: set `status` instead; **pr: excerpts not
 re-read** — the checkout a PR helper names is not on this machine; **steps added in the page** and **open to-dos**
 — read from the sidecar beside the page, when there is one: fold, reword or carry them (§1.3b).
@@ -635,7 +653,7 @@ Nothing a human types is stored in the HTML. It goes to `<doc>.flow.json` beside
 ```json
 {
   "schema": 6, "doc": "checkout", "flowviz": "3.2.0", "savedAt": "2026-09-28T21:14:08Z",
-  "ui": { "theme": "auto", "motion": true,
+  "ui": { "theme": "auto", "motion": true, "panel": { "w": 0, "wide": false },
           "draw": { "checkout": { "flow": 0, "view": "map", "labels": false, "times": false, "key": false } } },
   "vars": { "host": "app-vm-01" },
   "checks": { "p1a": true },

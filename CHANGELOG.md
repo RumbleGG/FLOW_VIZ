@@ -3,6 +3,29 @@
 Semver for the standard. A cap change, or a change to the card's shape, is a **major** bump. Every
 deliverable's footer names the version that built it.
 
+## 3.11.0 — 2026-12-22 · a click explains the box and never hides it; a box can say what it is
+
+**Why.** On 39 real reports the drawer covered the very box that was clicked in 63 of 294 clicks at 1440 px, and in
+250 at phone width. It never said what a box connects to, though 96% of connections carry a `peek` saying why, and
+where a box had no depth it only repeated the hover card. About 37% of boxes are people, agents, documents or
+checks, and had to be called Client, Data or Service. The human picked six of ten proposals
+(`mockups/click-panel/`); a full-screen button, a two-column box, dragging boxes and a 12-box spine were not picked.
+
+**The drawer** (`drawer()`, `openDrawer()`, `connections()`, `stats()`, `details()` in `template/draw.js`). One order
+for every box: summary and large numbers, contents, connections with their `peek`, depth, steps, and the note behind
+one button at the foot. A connection row lights its line and goes to that box; Back returns. `dock()`: at the side
+from 1240 px with the page narrowed beside it, at the foot below that with the box scrolled above it, an overlay only
+in a wiki copy. It drags from 400 to 980 px, or widens in one press (↤), remembered in `state.ui.panel`, with two columns from 680 px. The scrim
+is gone. Boxes covered by their own click: 0 at 1440, 1280, 1024 and 390 px. Fuller drawers scroll more often.
+
+**Three optional box fields** (SPEC §2.4): `type` (≤16 chars), the word for the box; `shape` (`person` `doc` `gate`
+`store`), its outline; `holds` (≤12 names of ≤24 chars), its contents, counted on its foot. All three reach the
+drawer and Copy HTML; shapes and counts reach the Key and Copy image. No existing cap changed.
+
+**Audit.** New rows **boxes covered by their own click** (tried with the drawer at the side and at the foot) and
+**page controls covered by the panel**; `spec: vocabulary` reads the new fields; **box field nothing reads** notes a
+misspelled one. Not tested in Safari, Firefox or on a real phone.
+
 ## 3.10.0 — 2026-12-10 · a claude.ai artifact keeps what the human enters, and every copy has a way out
 
 **Why.** Pages are published as claude.ai artifacts so the human can answer from any device, a mockup review

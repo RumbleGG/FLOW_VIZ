@@ -113,9 +113,10 @@ window.FLOWVIZ = {
 
 `draw.js` mounts every `figure.fv-drawing`: one JSON spec (`script[type="application/json"]`), one
 `div.fv-depth`. `data-mode="page"` renders the page header (chip, crumbs, `h1` title, lede); any other
-figure renders a compact `figcaption` (title, lede). Instances share one drawer, one scrim and one toast.
+figure renders a compact `figcaption` (title, lede). Instances share one drawer and one toast.
 Keyboard (`← → Space Esc`) goes to the most recently touched instance, else the first. Per-drawing view
-state lives in `state.ui.draw[<id>]`; motion is page-wide in `state.ui.motion`. Notes live in
+state lives in `state.ui.draw[<id>]`; motion and the drawer's width are page-wide, in `state.ui.motion` and
+`state.ui.panel`. Notes live in
 `state.notes['<id>/[<segment>/]<node|edge|step>:<elementId>'] = {text, at}`. Without `window.FLOWVIZ` the
 runtime still works, keeping state in `localStorage` only.
 
@@ -124,9 +125,10 @@ crossings, connections through boxes, and labels shrunk to fit — crossings and
 root canvas **and every segment** from the routing itself, labels measured in a hidden scratch SVG. Then
 `gestures()` tries the two gestures for real on the root canvas: every peek shown and placed by the
 runtime's own code (**peeks cut off**: by the window or a clipping ancestor), every box clicked at its
-middle through `elementFromPoint` (**clicks that open no drawer**), then again wherever the open drawer
-leaves it reachable (**second clicks that keep it open**: `toggleDrawer()` closes the drawer when `shows()`
-says it already holds that element). Then `chipsCovered()` turns on Labels, Timings and both, in every flow,
+middle through `elementFromPoint` (**clicks that open no drawer**), its middle looked for again with the drawer
+at the side and at the foot (**boxes covered by their own click**; **page controls covered by the panel**), then
+clicked again (**second clicks that keep it open**: `toggleDrawer()` closes the drawer when `shows()` says it
+already holds that element). Then `chipsCovered()` turns on Labels, Timings and both, in every flow,
 and reads every connection's chip the same way (**labels covered or covering**: something drawn over it, or
 it on a box, step, mark, zone tag or chip). It puts back the scroll, view, layers, flow, Key and any
 `<details>` it opened.
@@ -169,6 +171,14 @@ instance variable `--flow`, set on the figure — never `--acc`, which is the pa
   reuses. A `div.detail` anywhere else is an ordinary div, so an older report that used the class audits as before.
 - **`status` exists twice** — `STATUS` in `draw.js` (tag, Key, peek, drawer, Copy HTML) and `STATUSES` in the
   audit (vocabulary, the count). Change both. A status is ink only: never give it a hue a kind or a result uses.
+- **`shape` exists twice** — `SHAPE` in `draw.js` and `SHAPES` in the audit, beside `BOX_FIELDS`, which every new box
+  field joins. `outline()` draws a shape for the canvas and the Key; `sidePoint()` ends a line on a gate's slope.
+- **`dock()` decides where the drawer sits**, and only on our own pages (`window.FLOW`): a wiki page's layout is never
+  touched. It narrows or pads `<body>`, then scrolls the clicked box back to where it was clicked; `undock()` undoes
+  both. Its width never follows its content, or a hop from box to box would move the page. A control fixed to the
+  page's right edge joins the `html.fv-docked` list in `draw.css` and the one in `gestures()`. Because the page moves,
+  a second click is recognised by an unmoved pointer (`unmoved()`), not by what now lies under it.
+- **`state.ui.panel` is replaced whole, never deleted**: the merge is a union and would bring an old width back.
 - **A PR helper's inputs are parsed once.** `parse_diff()`, `expected_files()`, `file_at()`, `counts()` and the
   marker regex live in `flowviz-pr.py`; the audit imports that file (`pr_module()`), so fill and audit cannot
   disagree. The order is `pr.json`'s, never the diff's: that is GitHub's.
@@ -264,6 +274,8 @@ Every drawing's audit tries both gestures. To check that the check still bites, 
 page beside it and audit the copy: put the peek back in `R.stage`, drop `openDrawer` from `toggleDrawer()`, lay a
 transparent `::after` over `.fv-stage`, or hide `.fv-drawer`. Each must fail with its boxes named. For the
 second click: make `toggleDrawer()` always open; it must fail **second clicks that keep it open**. For the
+docking: make `dock()` set `data-side` and return, drop its `paddingBottom`, or empty the `html.fv-docked` list; they
+must fail **boxes covered by their own click** (twice) and **page controls covered by the panel**. For the
 chips: put them back in the edge set, pass `chipSpots()` an empty `fixed`, or drop `updateChips()` from
 `applyFlow()`; each must fail **labels covered or covering** with the chips named.
 

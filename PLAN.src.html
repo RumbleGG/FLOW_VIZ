@@ -66,13 +66,13 @@
     {"id": "back", "label": "Read back", "cols": [0, 3], "rows": [1, 1], "tone": "async", "tag": "bl"}
   ],
   "nodes": [
-    {"id": "agent", "label": "Agent", "kind": "client", "icon": "agent", "at": [0, 0], "tech": "any work folder", "peek": "Works in the project folder, reads only AGENTS.md from here, and hands back one file.", "facts": ["reads 1 doc"]},
-    {"id": "src", "label": "Source", "kind": "data", "icon": "file", "at": [1, 0], "tech": "NAME.src.html", "peek": "The words and the drawing spec. No CSS, no JavaScript and no coordinates: those come from the toolkit.", "facts": ["slots · spec · depth"]},
-    {"id": "build", "label": "Build + audit", "kind": "service", "icon": "gear", "at": [2, 0], "tech": "flowviz build, audit", "peek": "Inlines the runtime, stamps the version, snapshots the old file, then measures every cap.", "facts": ["exit 1 on OVER"]},
-    {"id": "html", "label": "Deliverable", "kind": "data", "icon": "browser", "at": [3, 0], "tech": "NAME.html", "peek": "One self-contained file: styles, scripts and icons inline. Opens offline and prints cleanly.", "facts": ["no network"]},
-    {"id": "you", "label": "You", "kind": "client", "icon": "user", "at": [3, 1], "tech": "a browser", "peek": "You read the card, run the checklist, paste the output and leave notes on boxes.", "facts": ["saves as you type"]},
+    {"id": "agent", "label": "Agent", "kind": "client", "icon": "agent", "type": "Agent", "at": [0, 0], "tech": "any work folder", "peek": "Works in the project folder, reads only AGENTS.md from here, and hands back one file.", "facts": ["reads 1 doc"]},
+    {"id": "src", "label": "Source", "kind": "data", "icon": "file", "type": "File", "shape": "doc", "at": [1, 0], "tech": "NAME.src.html", "peek": "The words and the drawing spec. No CSS, no JavaScript and no coordinates: those come from the toolkit.", "facts": ["slots · spec · depth"]},
+    {"id": "build", "label": "Build + audit", "kind": "service", "icon": "gear", "type": "Gate", "shape": "gate", "at": [2, 0], "tech": "flowviz build, audit", "peek": "Inlines the runtime, stamps the version, snapshots the old file, then measures every cap.", "facts": ["exit 1 on OVER"]},
+    {"id": "html", "label": "Deliverable", "kind": "data", "icon": "browser", "type": "File", "shape": "doc", "at": [3, 0], "tech": "NAME.html", "peek": "One self-contained file: styles, scripts and icons inline. Opens offline and prints cleanly.", "facts": ["no network"]},
+    {"id": "you", "label": "You", "kind": "client", "icon": "user", "type": "Person", "shape": "person", "at": [3, 1], "tech": "a browser", "peek": "You read the card, run the checklist, paste the output and leave notes on boxes.", "facts": ["saves as you type"]},
     {"id": "serve", "label": "Server", "kind": "service", "icon": "server", "at": [2, 1], "tech": "flowviz serve", "peek": "Serves the folder on localhost and writes the sidecar atomically each time the page saves.", "facts": ["127.0.0.1 only"]},
-    {"id": "sidecar", "label": "Sidecar", "kind": "data", "icon": "json", "at": [1, 1], "tech": "NAME.flow.json", "peek": "The only state: captures, superseded runs, notes and ticks, all keyed by stable ids.", "facts": ["schema 3"]},
+    {"id": "sidecar", "label": "Sidecar", "kind": "data", "icon": "json", "type": "File", "shape": "store", "at": [1, 1], "tech": "NAME.flow.json", "peek": "The only state: captures, superseded runs, notes and ticks, all keyed by stable ids.", "facts": ["schema 3"]},
     {"id": "captures", "label": "Captures", "kind": "service", "icon": "terminal", "at": [0, 1], "tech": "flowviz captures", "peek": "Joins each capture to its step and re-derives its verdict from the current rules.", "facts": ["error is not fail"]}
   ],
   "edges": [
